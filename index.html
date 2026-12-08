@@ -380,5 +380,21 @@ $("reset").onclick = () => {
 hud(); info();
 requestAnimationFrame(frame);
 </script>
+<style>
+body{padding:6px}
+body:has(#game:not([hidden])) h1{display:none}
+#hud{max-width:600px;margin:6px auto}
+canvas{max-width:none;width:min(100%, calc((100vh - 170px) * 400 / 460));width:min(100%, calc((100dvh - 170px) * 400 / 460))}
+#msg{margin:4px}
+</style>
+<script>
+// صورة أوضح بعد التكبير
+$("c").width = 1200; $("c").height = 1380; g.scale(3, 3);
+// ملء الشاشة وإخفاء شريط المتصفح
+["play", "two", "gkb", "cupb"].forEach(id => $(id).addEventListener("click", () => {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}));
+</script>
 </body>
 </html>
