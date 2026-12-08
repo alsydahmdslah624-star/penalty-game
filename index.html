@@ -56,7 +56,7 @@ button:active{transform:translateY(3px);box-shadow:none}
     <button data-w="night">🌙 بليل</button>
     <button data-w="rain">🌧️ ممطر</button>
   </div><br>
-  <button id="play">▶️ كمل</button>
+  <button id="play">▶️كمل المتجر</button>
   <button id="openShop">🛒 المتجر</button><br>
   <button id="cpub">🤖 ضد الكمبيوتر</button>
   <button id="two">👥 لعب لاتنين</button>
@@ -784,7 +784,7 @@ function startGame() {
   $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
   skillReady = true; skillActive = false; dive = 0; runup = null; siuAnim = null; netShake = 0; goalFlash = 0;
   wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
-  hud(); updateSkillBtn(); whistle();
+  updateSkillBtn(); whistle();
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
 }
@@ -1140,21 +1140,3 @@ function frame(now) {
   if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
   if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
   rain(now);
-  requestAnimationFrame(frame);
-}
-
-let sure = false;
-$("reset").onclick = () => {
-  if (wait || ball || runup) return;
-  if (!sure) { sure = true; $("reset").textContent = "متأكد؟ دوس تاني"; return; }
-  level = 1; total = goals = shots = wind = 0; stars = {};
-  try { localStorage.removeItem("stars"); } catch (e) {}
-  sure = false; $("reset").textContent = "🔄 عيد المستويات من الأول";
-  save(); hud(); info();
-};
-
-hud(); info();
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
