@@ -9,15 +9,17 @@
 body{font-family:Tahoma,sans-serif;background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;color:#fff;text-align:center;padding:6px;min-height:100vh}
 h1{font-size:2rem;color:#ffd84d;text-shadow:0 3px 0 #0007;margin:6px 0 10px}
 body:has(#game:not([hidden])) h1{display:none}
-#home,#shopModal{max-width:450px;margin:auto;padding:16px;background:#0007;border:2px solid #fff3;border-radius:20px;backdrop-filter:blur(6px)}
+#home,#shopModal,#customModal{max-width:450px;margin:auto;padding:16px;background:#0007;border:2px solid #fff3;border-radius:20px;backdrop-filter:blur(6px)}
 #hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;max-width:600px;margin:6px auto;font-weight:bold;color:#ffd84d}
 canvas{display:block;margin:auto;width:min(100%, calc((100vh - 205px) * 400 / 460));width:min(100%, calc((100dvh - 205px) * 400 / 460));border-radius:12px;touch-action:none;cursor:crosshair;border:3px solid #fff5;box-shadow:0 10px 30px #0008}
 #msg{min-height:1.6em;margin:4px;font-size:1.15rem;font-weight:bold}
 select,input{padding:6px 12px;max-width:100%;border-radius:99px;border:0;font:bold 0.92rem Tahoma,sans-serif;text-align:center}
 button{padding:8px 13px;border:0;border-radius:99px;cursor:pointer;font:bold 0.92rem Tahoma,sans-serif;box-shadow:0 4px 0 #0006;margin:3px;transition:transform .08s}
 button:active{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.48;cursor:not-allowed}
 #play{font-size:1.2rem;background:#ffd84d;color:#111;margin-top:6px;padding:10px 22px}
 #openShop{background:#00c853;color:#fff}
+#openCustom{background:#9c27b0;color:#fff}
 #skillBtn{background:#ff5722;color:#fff}
 #skillBtn.on{background:#ffd84d;color:#000;box-shadow:0 0 14px #ffd84d}
 #skillBtn:disabled{opacity:.45;cursor:not-allowed}
@@ -51,13 +53,18 @@ button:active{transform:translateY(3px);box-shadow:none}
     <span>اللاعب:</span>
     <select id="pl"></select>
   </div>
+  <div class="pick-row">
+    <span>اختار المستوى:</span>
+    <select id="levelPick"></select>
+  </div>
   <div id="bg" style="margin-top:8px">
     <button data-w="day" class="on">☀️ صبح</button>
     <button data-w="night">🌙 بليل</button>
     <button data-w="rain">🌧️ ممطر</button>
   </div><br>
-  <button id="play">▶️كمل المتجر</button>
+  <button id="play">▶️ كمل</button>
   <button id="openShop">🛒 المتجر</button><br>
+  <button id="openCustom" disabled>🔒 لعب مفتوح</button>
   <button id="cpub">🤖 ضد الكمبيوتر</button>
   <button id="two">👥 لعب لاتنين</button>
   <button id="gkb">🧤 العب حارس</button>
@@ -66,6 +73,32 @@ button:active{transform:translateY(3px);box-shadow:none}
   <p id="daily" style="margin-top:6px;font-size:.9rem;color:#ffd84d"></p>
   <div id="board"></div><br>
   <button id="reset">🔄 عيد المستويات من الأول</button>
+</div>
+
+<div id="customModal" hidden>
+  <h2 style="color:#ffd84d;margin-bottom:8px">🔓 لعب مفتوح (بدون مستويات)</h2>
+  <p style="font-size:.85rem;color:#cfe6ff;margin-bottom:10px">العدّاد هنا بيحسب عدد الأجوان بس بدون مستويات</p>
+  <div class="pick-row">
+    <span>صعوبة الحارس + الرياح:</span>
+    <select id="gkDiff">
+      <option value="0">سهل (رياح خفيفة)</option>
+      <option value="1" selected>متوسط (رياح متوسطة)</option>
+      <option value="2">صعب (رياح قوية)</option>
+      <option value="3">أسطوري (رياح عاصفة)</option>
+    </select>
+  </div>
+  <div class="pick-row">
+    <span>عدد الحائط:</span>
+    <select id="wallCount">
+      <option value="0">0 (بدون حائط)</option>
+      <option value="1">1 لاعب</option>
+      <option value="2" selected>2 لاعبين</option>
+      <option value="3">3 لاعبين</option>
+      <option value="4">4 لاعبين</option>
+    </select>
+  </div><br>
+  <button id="startCustom" style="background:#ffd84d;color:#111;padding:10px 20px">▶️ ابدأ اللعب المفتوح</button>
+  <button id="closeCustom" style="background:#ef5350;color:#fff">⬅️ رجوع</button>
 </div>
 
 <div id="shopModal" hidden>
@@ -94,12 +127,47 @@ const $ = id => document.getElementById(id);
 const g = $("c").getContext("2d");
 g.scale(3, 3);
 
-let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
+let level = 1, maxUnlocked = 1, completed50 = false, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
 let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [], siuAnim = null;
 let netShake = 0, goalFlash = 0;
 
-try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
-const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
+try {
+  const s = JSON.parse(localStorage.getItem("penalty"));
+  if (s) {
+    level = Math.min(s.level || 1, 50);
+    maxUnlocked = Math.min(Math.max(s.maxUnlocked || level, level), 50);
+    completed50 = !!s.completed50;
+    total = s.total || 0;
+  }
+} catch (e) {}
+const save = () => {
+  try { localStorage.setItem("penalty", JSON.stringify({level, maxUnlocked, completed50, total})); } catch (e) {}
+};
+
+function syncLevelUI() {
+  maxUnlocked = Math.min(50, Math.max(maxUnlocked, level));
+  const sel = $("levelPick");
+  sel.length = 0;
+  for (let i = 1; i <= 50; i++) {
+    const unlocked = completed50 || i <= maxUnlocked;
+    sel.add(new Option(unlocked ? `ليڤل ${i}` : `ليڤل ${i} 🔒`, i));
+  }
+  sel.value = Math.min(level, 50);
+  const btn = $("openCustom");
+  btn.disabled = !completed50;
+  btn.textContent = completed50 ? "🔓 لعب مفتوح" : "🔒 لعب مفتوح";
+}
+
+$("levelPick").onchange = () => {
+  const pick = +$("levelPick").value;
+  if (!completed50 && pick > maxUnlocked) {
+    $("levelPick").value = level;
+    return;
+  }
+  level = pick;
+  goals = shots = 0;
+  save(); info(); hud();
+};
 
 const teams = [
   {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club", flag: "ahly"},
@@ -179,7 +247,6 @@ const keep = () => {
   try { localStorage.setItem("shop", JSON.stringify({coins, owned, skin, ownedTeams, bestCpu})); } catch (e) {}
 };
 
-// رسم علم واقعي أو شعار نادي بتناسب مريح داخل إطار
 function drawTeamCrest(ctx, idx, size = 80) {
   const t = teams[idx];
   ctx.clearRect(0, 0, size, size);
@@ -469,10 +536,30 @@ function renderShop() {
   }
 }
 
-$("openShop").onclick = () => { $("home").hidden = true; $("shopModal").hidden = false; renderShop(); };
+$("openShop").onclick = () => { $("home").hidden = true; $("customModal").hidden = true; $("shopModal").hidden = false; renderShop(); };
 $("closeShop").onclick = () => { $("shopModal").hidden = true; $("home").hidden = false; info(); };
 $("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
 $("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
+
+let custom = null; // {gkLevel: 0..3, walls: 0..4, freeGoals: 0}
+$("openCustom").onclick = () => {
+  if (!completed50 || wait || ball || runup) return;
+  $("home").hidden = true; $("shopModal").hidden = true; $("customModal").hidden = false;
+};
+$("closeCustom").onclick = () => { $("customModal").hidden = true; $("home").hidden = false; info(); };
+$("startCustom").onclick = () => {
+  const gkLevel = +$("gkDiff").value;
+  const walls = +$("wallCount").value;
+  custom = { gkLevel, walls, freeGoals: 0 };
+  goals = shots = 0;
+  $("customModal").hidden = true;
+  startGame();
+  const windRanges = [0, 10, 18, 26];
+  const wr = windRanges[gkLevel] || 0;
+  wind = wr ? (Math.random() < 0.5 ? -1 : 1) * Math.round(wr * 0.6 + Math.random() * wr * 0.4) : 0;
+  hud();
+  $("msg").textContent = "لعب مفتوح! سجل أجوان براحتك";
+};
 
 let audio, stars = {};
 try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
@@ -498,7 +585,6 @@ function cheer() {
   src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
   src.connect(f).connect(v).connect(audio.destination); src.start();
 }
-// احتفال "سووو" الخاص بكريستيانو رونالدو فقط
 const SIUU_AUDIO_URL = "";
 function siuuu() {
   if (!me().isRonaldo) return;
@@ -741,6 +827,17 @@ function rain(now) {
 }
 
 function diff() {
+  if (custom) {
+    const k = custom.gkLevel / 3;
+    return {
+      patrol: 95 + 245 * k,
+      chase: 65 + 165 * k,
+      half: 25 + 15 * k,
+      need: 999,
+      walls: custom.walls,
+      wallSpeed: 55 + 95 * k
+    };
+  }
   const d = ((cup ? [10, 25, 40][cup.round] : cpu ? 22 : level) - 1) / 49;
   return {
     patrol: 60 + 270 * d, chase: 40 + 180 * d,
@@ -757,9 +854,10 @@ try { const d = JSON.parse(localStorage.getItem("daily")); if (d && d.day === to
 $("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch (e) {} };
 
 function info() {
+  syncLevelUI();
   const st = Object.values(stars).reduce((a, b) => a + b, 0);
   $("daily").textContent = `مهمة النهارده: ${Math.min(10, daily.n)} / 10 أجوان (الجايزة 50 🪙)`;
-  $("info").textContent = `ليڤلك: ${level} / 50 | نجومك: ${st} ⭐ | كوينز: ${coins} 🪙`;
+  $("info").textContent = `ليڤلك: ${level} / 50${completed50 ? " (مقفّل ✓)" : ""} | نجومك: ${st} ⭐ | كوينز: ${coins} 🪙`;
   $("board").textContent = `🏅 سجل الأبطال: مجموع الأجوان ${total} | فوز ضد الكمبيوتر: ${bestCpu}`;
 }
 
@@ -781,48 +879,61 @@ $("skillBtn").onclick = () => {
 function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!audio && AC) audio = new AC();
-  $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
+  $("home").hidden = true; $("shopModal").hidden = true; $("customModal").hidden = true; $("game").hidden = false;
   skillReady = true; skillActive = false; dive = 0; runup = null; siuAnim = null; netShake = 0; goalFlash = 0;
-  wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
-  updateSkillBtn(); whistle();
+  if (!custom) {
+    wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
+  }
+  hud(); updateSkillBtn(); whistle();
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
 }
-$("play").onclick = startGame;
+$("play").onclick = () => { custom = null; goals = shots = 0; startGame(); };
 
 let duel = null, target = 80, cup = null, gk = null, cpu = null;
 
+function returnHome() {
+  if (duel || cup || gk || cpu || custom) { duel = cup = gk = cpu = custom = null; goals = shots = 0; hud(); }
+  info(); $("home").hidden = false; $("game").hidden = true;
+}
+
 $("back").onclick = () => {
   if (wait || ball || runup) return;
-  if (duel || cup || gk || cpu) { duel = cup = gk = cpu = null; goals = shots = 0; hud(); }
-  info(); $("home").hidden = false; $("game").hidden = true;
+  returnHome();
 };
 
 const newShot = () => ({x: 55 + Math.random() * 290, y: 92 + Math.random() * 105, t: -0.9});
 
 $("cupb").onclick = () => {
   if (wait || ball || runup) return;
-  cup = {round: 0}; goals = shots = 0; startGame(); hud();
+  custom = null; cup = {round: 0}; goals = shots = 0; startGame(); hud();
   $("msg").textContent = "ربع النهائي";
 };
 $("gkb").onclick = () => {
   if (wait || ball || runup) return;
-  gk = {n: 0, saves: 0, x: 200, shot: newShot()}; startGame(); hud();
+  custom = null; gk = {n: 0, saves: 0, x: 200, shot: newShot()}; startGame(); hud();
   $("msg").textContent = "دوس في المرمى عشان تنط وتصد الكورة";
 };
 $("two").onclick = () => {
   if (wait || ball || runup) return;
-  duel = {turn: 0, score: [0, 0], n: 0}; goals = shots = 0;
+  custom = null; duel = {turn: 0, score: [0, 0], n: 0}; goals = shots = 0;
   startGame(); hud();
 };
 $("cpub").onclick = () => {
   if (wait || ball || runup) return;
-  cpu = {turn: 0, score: [0, 0], n: 0, gkX: 200, shot: null}; goals = shots = 0;
+  custom = null; cpu = {turn: 0, score: [0, 0], n: 0, gkX: 200, shot: null}; goals = shots = 0;
   startGame(); hud();
   $("msg").textContent = "دورك تشوط! ضد الكمبيوتر";
 };
 
 function hud() {
+  if (custom) {
+    $("lv").textContent = "🔓 لعب مفتوح";
+    $("goals").textContent = `أجوانك: ${custom.freeGoals}`;
+    $("shots").textContent = "";
+    $("total").textContent = `مجموع أجوانك: ${total}`;
+    return;
+  }
   if (gk) {
     $("lv").textContent = "انت الحارس 🧤";
     $("goals").textContent = `صديت: ${gk.saves}`;
@@ -895,7 +1006,6 @@ $("c").onpointerup = e => {
   $("msg").textContent = "";
 };
 
-// حساب موقع الكورة على الأرض وارتفاعها في الهواء لواقعية أوضح
 function ballPosAt(sh, t) {
   const bx = 200 + (sh.x - 200) * t + (sh.curve || 0) * Math.sin(Math.PI * t) + (sh.windPush || 0) * t * t;
   const groundY = 390 + (sh.y - 390) * t;
@@ -921,7 +1031,15 @@ function finishShot() {
     netShake = 0.85; goalFlash = 1;
     cheer();
     siuuu();
-    if (duel) duel.score[duel.turn]++;
+    if (custom) {
+      custom.freeGoals++; total++; coins += 10;
+      if (Math.hypot(x - target, y - 95) < 24) {
+        coins += 30; $("msg").textContent = (isR ? "سوووووو! " : "") + "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
+      }
+      if (++daily.n === 10) { coins += 50; $("msg").textContent += " | خلصت مهمة اليوم +50"; }
+      try { localStorage.setItem("daily", JSON.stringify(daily)); } catch (e) {}
+      keep();
+    } else if (duel) duel.score[duel.turn]++;
     else if (cpu) cpu.score[0]++;
     else {
       goals++; total++; coins += 10;
@@ -942,6 +1060,13 @@ function finishShot() {
   setTimeout(() => {
     const need = diff().need;
     dive = 0; siuAnim = null;
+    if (custom) {
+      const windRanges = [0, 10, 18, 26];
+      const wr = windRanges[custom.gkLevel] || 0;
+      wind = wr ? (Math.random() < 0.5 ? -1 : 1) * Math.round(wr * 0.6 + Math.random() * wr * 0.4) : 0;
+      ball = null; wait = false; skillReady = true; hud(); save(); updateSkillBtn(); whistle();
+      return;
+    }
     if (cpu) {
       cpu.n++; cpu.turn = 1; cpu.gkX = 200; keeper = 200;
       cpu.shot = newShot();
@@ -965,8 +1090,20 @@ function finishShot() {
       const got = Math.max(1, 3 - (shots - goals));
       stars[level] = Math.max(stars[level] || 0, got);
       try { localStorage.setItem("stars", JSON.stringify(stars)); } catch (e) {}
-      if (level === 50) $("msg").textContent = "مبروك! خلصت الـ50 ليڤل 🏆" + "⭐".repeat(got);
-      else { level++; $("msg").textContent = `كسبت ${"⭐".repeat(got)} ليڤل ${level}`; }
+      if (level === 50) {
+        completed50 = true;
+        maxUnlocked = 50;
+        goals = shots = 0; skillReady = true;
+        ball = null; wait = false;
+        save();
+        returnHome();
+        $("msg").textContent = "مبروك! قفلت الـ50 ليڤل 🏆 وفتح لك اللعب المفتوح!";
+        return;
+      } else {
+        level++;
+        maxUnlocked = Math.min(50, Math.max(maxUnlocked, level));
+        $("msg").textContent = `كسبت ${"⭐".repeat(got)} ليڤل ${level}`;
+      }
       goals = shots = 0; skillReady = true;
     } else if (5 - shots < need - goals) {
       $("msg").textContent = "خسرت، حاول في نفس الليڤل تاني";
@@ -1007,136 +1144,4 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
           } else {
             $("msg").textContent = "دورك تشوط!";
           }
-          hud(); updateSkillBtn(); whistle();
-        }, 950);
-      } else {
-        obj.n++;
-        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
-        if (obj.n < 5) { setTimeout(() => { dive = 0; obj.shot = newShot(); whistle(); }, 400); }
-        hud();
-      }
-    }
-  }
-  if (netShake > 0) netShake = Math.max(0, netShake - dt * 2.5);
-  if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - dt * 2.2);
-
-  scene(now);
-  drawGoalNet();
-  player(keeper, 212, "#ffd84d", 32, dive);
-  const t = Math.max(0, Math.min(1, sh.t));
-  const bx = 200 + (sh.x - 200) * t;
-  const gy = 390 + (sh.y - 390) * t;
-  const by = gy - Math.sin(Math.PI * t) * 28;
-  shadow(bx, gy + 10, 16 - 7 * t);
-  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 12, false, skin);
-  drawSparks(dt);
-  rain(now);
-}
-
-function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  const {patrol, chase, half, walls, wallSpeed} = diff();
-
-  if (netShake > 0) netShake = Math.max(0, netShake - dt * 2.5);
-  if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - dt * 2.2);
-
-  if (gk) { goalie(dt, now, gk, gk.x, false); requestAnimationFrame(frame); return; }
-  if (cpu && cpu.turn === 1) { goalie(dt, now, cpu, cpu.gkX, true); requestAnimationFrame(frame); return; }
-
-  const slowMo = ball && ball.mode === 2 ? 0.42 : 1;
-  if (!wait) move += wallSpeed * slowMo * dt;
-  const wallX = Array.from({length: walls}, (_, i) => 40 + (move + i * 320 / walls) % 320);
-
-  if (runup) {
-    runup.t += dt / 0.28;
-    if (runup.t >= 1) {
-      ball = runup.shot;
-      runup = null;
-      blocked = false;
-      const finalX = ball.x + (ball.windPush || 0);
-      dive = Math.sign(finalX - keeper) * 0.6;
-      tone(120, 0.15, "triangle");
-    }
-  }
-
-  if (siuAnim) {
-    siuAnim.t = Math.min(1, siuAnim.t + dt / siuAnim.dur);
-  }
-
-  if (!ball) {
-    keeper += dir * patrol * dt;
-    if (keeper > 372 - half) dir = -1;
-    if (keeper < 28 + half) dir = 1;
-  } else if (!wait) {
-    const [curX] = ballPosAt(ball, Math.min(1, ball.t));
-    const gap = curX - keeper;
-    keeper += Math.sign(gap) * Math.min(Math.abs(gap), chase * slowMo * (weather === "rain" ? 0.8 : 1) * dt);
-    const speed = ball.mode === 0 ? 0.30 : ball.mode === 3 ? 0.24 : me().time;
-    ball.t += dt / speed;
-
-    const cross = 100 / (390 - ball.y);
-    const [at] = ballPosAt(ball, cross);
-    if (ball.mode !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
-      blocked = true; ball.t = cross; finishShot();
-    } else if (ball.t >= 1) { ball.t = 1; finishShot(); }
-  }
-
-  scene(now);
-  drawGoalNet();
-
-  if (!duel && !cpu) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
-
-  player(keeper, 212, !cpu && !cup && level % 10 === 0 ? "#7b2fbe" : "#ffd84d", half, ball ? dive : 0, 0, "#111");
-  if (!ball) { dot(keeper - half, 166, 6, "#fff"); dot(keeper + half, 166, 6, "#fff"); }
-
-  wallX.forEach(w => player(w, 322, "#c93434", 16, 0, 0, "#111"));
-
-  const tm = teams[+$("team").value] || teams[0];
-  const plObj = me();
-  const rt = runup ? runup.t : 0;
-  let px = runup ? 132 + rt * 32 : ball ? 164 : 158;
-  let py = runup ? 446 - rt * 22 : ball ? 424 : 428;
-  let jumpY = 0, spinX = 1, pTilt = 0, pose = "normal";
-  const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
-
-  if (plObj.isRonaldo && siuAnim) {
-    const p = siuAnim.t;
-    if (p < 0.25) {
-      const k = p / 0.25;
-      px = 164 + k * 24;
-      py = 424 - k * 8;
-      pTilt = -0.14;
-    } else if (p < 0.72) {
-      const k = (p - 0.25) / 0.47;
-      px = 188 + k * 12;
-      py = 416;
-      jumpY = Math.sin(Math.PI * k) * 34;
-      spinX = Math.max(0.18, Math.abs(Math.cos(Math.PI * k)));
-      pTilt = -0.12 * Math.sin(Math.PI * k);
-    } else {
-      px = 200;
-      py = 416;
-      jumpY = 0;
-      spinX = 1;
-      pose = "siu";
-    }
-  } else {
-    pTilt = kick ? -0.12 : 0;
-  }
-
-  player(px, py, tm.c1, 18, pTilt, kick, tm.c2 || "#111", plObj.num, jumpY, spinX, pose);
-
-  const label = $("name").value.trim() || plObj.name;
-  g.fillStyle = "#fff"; g.font = "bold 12px Tahoma"; g.textAlign = "center";
-  g.fillText(label, px, py + 14);
-
-  const t = ball ? ball.t : 0;
-  const [bx, by, gy] = ball ? ballPosAt(ball, t) : [200, 390, 390];
-  shadow(bx, gy + 10, 16 - 7 * t);
-  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.mode === 0), skin);
-  drawSparks(dt);
-
-  g.fillStyle = "#fff"; g.font = "bold 15px Tahoma"; g.textAlign = "center";
-  if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
-  if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
-  rain(now);
+          
