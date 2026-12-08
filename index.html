@@ -496,6 +496,61 @@ function cheer() {
   src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
   src.connect(f).connect(v).connect(audio.destination); src.start();
 }
+// هتاف "سووووو" بأسلوب صوتي حماسي عند دخول الجون (مع إمكانية وضع ملف صوت حقيقي في SIUU_AUDIO_URL)
+const SIUU_AUDIO_URL = "";
+function siuuu() {
+  if (SIUU_AUDIO_URL) {
+    try { const a = new Audio(SIUU_AUDIO_URL); a.volume = 0.9; a.play().catch(() => {}); return; } catch (e) {}
+  }
+  if (!audio) return;
+  const now = audio.currentTime;
+  const dur = 1.25;
+
+  // نغمة رئيسية صاعدة ثم ممتدة بهتاف "SIIIIIIIIUUUUUU"
+  const osc1 = audio.createOscillator();
+  const osc2 = audio.createOscillator();
+  const sub = audio.createOscillator();
+  const filter = audio.createBiquadFilter();
+  const gain = audio.createGain();
+
+  osc1.type = "sawtooth";
+  osc2.type = "triangle";
+  sub.type = "sine";
+
+  // "Siii" يبدأ حاد ويرتفع بسرعة ثم يثبت ويهبط في نهاية "uuuu"
+  osc1.frequency.setValueAtTime(310, now);
+  osc1.frequency.exponentialRampToValueAtTime(540, now + 0.22);
+  osc1.frequency.linearRampToValueAtTime(510, now + 0.85);
+  osc1.frequency.exponentialRampToValueAtTime(240, now + dur);
+
+  osc2.frequency.setValueAtTime(465, now);
+  osc2.frequency.exponentialRampToValueAtTime(810, now + 0.22);
+  osc2.frequency.linearRampToValueAtTime(765, now + 0.85);
+  osc2.frequency.exponentialRampToValueAtTime(360, now + dur);
+
+  sub.frequency.setValueAtTime(155, now);
+  sub.frequency.exponentialRampToValueAtTime(270, now + 0.22);
+  sub.frequency.exponentialRampToValueAtTime(120, now + dur);
+
+  filter.type = "bandpass";
+  filter.Q.value = 2.4;
+  filter.frequency.setValueAtTime(1400, now);
+  filter.frequency.linearRampToValueAtTime(950, now + 0.35);
+  filter.frequency.linearRampToValueAtTime(620, now + dur);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.28, now + 0.08);
+  gain.gain.setValueAtTime(0.26, now + 0.78);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  sub.connect(filter);
+  filter.connect(gain);
+  gain.connect(audio.destination);
+
+  [osc1, osc2, sub].forEach(o => { o.start(now); o.stop(now + dur + 0.02); });
+}
 const whistle = () => tone(2800, 0.28, "whistle", 0, 0.12);
 
 const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
@@ -826,21 +881,22 @@ function finishShot() {
   else if (x < 28 || x > 372 || y < 68) $("msg").textContent = "برّه المرمى!";
   else if (Math.abs(x - keeper) < h + reach) $("msg").textContent = "الحارس صدها 🧤";
   else {
-    $("msg").textContent = "جوووول! 🎉";
+    $("msg").textContent = "سوووووو! جووووول! 🎉";
     cheer();
+    siuuu();
     if (duel) duel.score[duel.turn]++;
     else if (cpu) cpu.score[0]++;
     else {
       goals++; total++; coins += 10;
       if (!duel && !cpu && Math.hypot(x - target, y - 95) < 24) {
-        coins += 30; $("msg").textContent = "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
+        coins += 30; $("msg").textContent = "سوووووو! في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
       }
       if (++daily.n === 10) { coins += 50; $("msg").textContent += " | خلصت مهمة اليوم +50"; }
       try { localStorage.setItem("daily", JSON.stringify(daily)); } catch (e) {}
       keep();
     }
   }
-  if ($("msg").textContent.match(/جو|المقص/)) [523, 659, 784].forEach((f, i) => tone(f, 0.3, "square", i * 0.12));
+  if ($("msg").textContent.match(/جو|المقص|سوووو/)) [523, 659, 784].forEach((f, i) => tone(f, 0.3, "square", i * 0.12));
   else if (!hitPost) tone(150, 0.4, "sawtooth");
 
   hud(); save();
@@ -893,11 +949,11 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
       const ok = Math.abs(sh.x - keeper) < 42;
       if (ok) {
         if (isCpuTurn) cheer(); else { obj.saves++; coins += 10; keep(); }
-      } else if (isCpuTurn) obj.score[1]++;
+      } else if (isCpuTurn) { obj.score[1]++; siuuu(); }
       tone(ok ? 700 : 150, 0.3);
 
       if (isCpuTurn) {
-        $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "الكمبيوتر سجل! ⚽";
+        $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "سوووووو! الكمبيوتر سجل! ⚽";
         hud(); wait = true;
         setTimeout(() => {
           dive = 0; obj.n++; obj.turn = 0; wait = false;
@@ -915,7 +971,8 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
         }, 950);
       } else {
         obj.n++;
-        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
+        if (!ok) siuuu();
+        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "سوووووو! دخلت الجون!";
         if (obj.n < 5) { setTimeout(() => { dive = 0; obj.shot = newShot(); whistle(); }, 400); }
         hud();
       }
