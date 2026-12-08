@@ -188,7 +188,7 @@ function drawTeamCrest(ctx, idx, size = 80) {
 
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(pad, y0, w, h, size * 0.08);
+  if (ctx.roundRect) ctx.roundRect(pad, y0, w, h, size * 0.08); else ctx.rect(pad, y0, w, h);
   ctx.clip();
 
   const f = t.flag;
@@ -322,7 +322,7 @@ function drawTeamCrest(ctx, idx, size = 80) {
   ctx.strokeStyle = "#ffd84d";
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(pad, y0, w, h, size * 0.08);
+  if (ctx.roundRect) ctx.roundRect(pad, y0, w, h, size * 0.08); else ctx.rect(pad, y0, w, h);
   ctx.stroke();
 }
 
@@ -1128,82 +1128,15 @@ hud(); info();
 requestAnimationFrame(frame);
 </script>
 
+<!-- ===================== بطولة الأصدقاء ===================== -->
 <script>
-const DB = "https://penalty-game-794db-default-rtdb.europe-west1.firebasedatabase.app/".replace(/\/$/, "");
+const DB = "https://penalty-game-794db-default-rtdb.europe-west1.firebasedatabase.app".replace(/\/$/, "");
 let fr = null;
-let myId = localStorage.getItem("fid");
-if (!myId) { myId = "p" + Math.random().toString(36).slice(2, 10); localStorage.setItem("fid", myId); }
-
-$("cupb").insertAdjacentHTML("afterend", '<button id="frb">🌍 بطولة الأصدقاء</button>');
-$("home").insertAdjacentHTML("afterend",
-  '<div id="frp" hidden style="max-width:450px;margin:auto;padding:12px;background:#0008;border-radius:20px">' +
-  '<h2>🌍 بطولة الأصدقاء</h2><p id="frm"></p>' +
-  '<table style="width:100%;margin:10px 0"><tbody id="frt"></tbody></table>' +
-  '<button id="frgo">⚽ انضم والعب</button><button id="frx">رجوع</button></div>');
-
-async function showBoard(note = "") {
-  $("home").hidden = true; $("game").hidden = true; $("frp").hidden = false;
-  $("frm").textContent = "بيحمّل...";
-  try {
-    const res = await fetch(DB + "/friends.json");
-    if (!res.ok) throw 0;
-    const list = Object.values(await res.json() || {}).sort((a, b) => b.goals - a.goals || a.losses - b.losses);
-    $("frt").textContent = "";
-    const row = cells => { const tr = $("frt").insertRow(); cells.forEach(c => tr.insertCell().textContent = c); };
-    row(["الاسم", "لعب", "أجوان", "خسر", "دقايق"]);
-    list.forEach(p => row([p.name, p.played, p.goals, p.losses, (p.seconds / 60).toFixed(1)]));
-    $("frm").textContent = note;
-  } catch (e) { $("frm").textContent = "مش قادر أتصل، راجع لينك القاعدة والنت"; }
+let myId;
+try { myId = localStorage.getItem("fid"); } catch (e) {}
+if (!myId) {
+  myId = "p" + Math.random().toString(36).slice(2, 10);
+  try { localStorage.setItem("fid", myId); } catch (e) {}
 }
-$("frb").onclick = () => showBoard();
-$("frx").onclick = () => { $("frp").hidden = true; $("home").hidden = false; };
-$("frgo").onclick = () => {
-  if (wait || ball || runup) return;
-  if (!$("name").value.trim()) { $("frm").textContent = "ارجع واكتب اسمك الأول"; return; }
-  fr = {n: 0, start: Date.now()};
-  duel = {turn: 0, score: [0, 0], n: 0};
-  $("frp").hidden = true; startGame(); hud();
-  $("msg").textContent = "5 شوطات، محتاج 3 أجوان عشان تكسب";
-};
 
-const oldDiff = diff;
-diff = () => fr ? {patrol: 160, chase: 100, half: 31, need: 3, walls: 1, wallSpeed: 70} : oldDiff();
-const oldHud = hud;
-hud = () => {
-  if (!fr || !duel) return oldHud();
-  $("lv").textContent = "🌍 بطولة الأصدقاء";
-  $("goals").textContent = "أجوان: " + (duel.score[0] + duel.score[1]);
-  $("shots").textContent = "شوطات باقية: " + (5 - fr.n);
-  $("total").textContent = "";
-};
-$("back").addEventListener("click", () => { if (!duel) fr = null; });
-
-const oldFinish = finishShot;
-finishShot = () => {
-  oldFinish();
-  if (!fr) return;
-  fr.n++; hud();
-  if (fr.n < 5) return;
-  const goalsNow = duel.score[0] + duel.score[1];
-  const secs = Math.round((Date.now() - fr.start) / 1000);
-  wait = true;
-  setTimeout(async () => {
-    fr = null; duel = null; shots = 0; hud();
-    let note = `جبت ${goalsNow} من 5`;
-    try {
-      const url = `${DB}/friends/${myId}.json`;
-      const res = await fetch(url);
-      if (!res.ok) throw 0;
-      const p = await res.json() || {played: 0, goals: 0, losses: 0, seconds: 0};
-      p.name = $("name").value.trim().slice(0, 14);
-      p.played++; p.goals += goalsNow; p.seconds += secs;
-      if (goalsNow < 3) p.losses++;
-      const put = await fetch(url, {method: "PUT", body: JSON.stringify(p)});
-      if (!put.ok) throw 0;
-    } catch (e) { note += " (النتيجة متحفظتش)"; }
-    showBoard(note);
-  }, 1600);
-};
-</script>
-</body>
-</html>
+$("cupb").insertAdjacentHTML("afterend"
