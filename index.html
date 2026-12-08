@@ -96,6 +96,7 @@ g.scale(3, 3);
 
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
 let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [], siuAnim = null;
+let netShake = 0, goalFlash = 0;
 
 try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
 const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
@@ -712,6 +713,22 @@ function scene(now) {
       dot(x, 24, 70, glow);
     });
   }
+  if (goalFlash > 0) {
+    g.fillStyle = `rgba(255, 216, 77, ${goalFlash * 0.14})`;
+    g.fillRect(0, 0, 400, 460);
+  }
+}
+
+function drawGoalNet() {
+  const sx = netShake > 0 ? Math.sin(performance.now() * 0.08) * netShake * 4 : 0;
+  g.save();
+  g.translate(sx, 0);
+  g.strokeStyle = "#ffffff55"; g.lineWidth = 1;
+  for (let x = 20; x <= 380; x += 20) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 220); g.stroke(); }
+  for (let y = 60; y <= 220; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(380, y); g.stroke(); }
+  g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
+  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+  g.restore();
 }
 
 function rain(now) {
@@ -765,7 +782,7 @@ function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!audio && AC) audio = new AC();
   $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
-  skillReady = true; skillActive = false; dive = 0; runup = null; siuAnim = null;
+  skillReady = true; skillActive = false; dive = 0; runup = null; siuAnim = null; netShake = 0; goalFlash = 0;
   wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
   updateSkillBtn(); whistle();
   const el = document.documentElement;
@@ -878,10 +895,13 @@ $("c").onpointerup = e => {
   $("msg").textContent = "";
 };
 
+// حساب موقع الكورة على الأرض وارتفاعها في الهواء لواقعية أوضح
 function ballPosAt(sh, t) {
   const bx = 200 + (sh.x - 200) * t + (sh.curve || 0) * Math.sin(Math.PI * t) + (sh.windPush || 0) * t * t;
-  const by = 390 + (sh.y - 390) * t;
-  return [bx, by];
+  const groundY = 390 + (sh.y - 390) * t;
+  const arcHeight = Math.sin(Math.PI * t) * Math.max(12, (390 - sh.y) * 0.16);
+  const by = groundY - arcHeight;
+  return [bx, by, groundY];
 }
 
 function finishShot() {
@@ -892,12 +912,13 @@ function finishShot() {
   const reach = mode === 1 ? -4 : me().reach;
   const isR = !!me().isRonaldo;
 
-  if (blocked) $("msg").textContent = "المدافع قطعها! 🧱";
-  else if (hitPost) { $("msg").textContent = "في العارضة! 💥"; tone(220, 0.35, "square"); }
+  if (blocked) { $("msg").textContent = "المدافع قطعها! 🧱"; netShake = 0.4; }
+  else if (hitPost) { $("msg").textContent = "في العارضة! 💥"; netShake = 1; tone(220, 0.35, "square"); }
   else if (x < 28 || x > 372 || y < 68) $("msg").textContent = "برّه المرمى!";
-  else if (Math.abs(x - keeper) < h + reach) $("msg").textContent = "الحارس صدها 🧤";
+  else if (Math.abs(x - keeper) < h + reach) { $("msg").textContent = "الحارس صدها 🧤"; netShake = 0.5; }
   else {
     $("msg").textContent = isR ? "سوووووو! جووووول! 🎉" : "جوووول! 🎉";
+    netShake = 0.85; goalFlash = 1;
     cheer();
     siuuu();
     if (duel) duel.score[duel.turn]++;
@@ -959,14 +980,16 @@ function finishShot() {
 
 function goalie(dt, now, obj, targetX, isCpuTurn) {
   const sh = obj.shot;
-  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 275 * dt);
+  const gkSpeed = weather === "rain" ? 245 : 275;
+  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), gkSpeed * dt);
   if (sh.t < 1 && !wait) {
     sh.t += dt / 0.85;
     if (sh.t >= 1) {
       const ok = Math.abs(sh.x - keeper) < 42;
       if (ok) {
+        netShake = 0.5;
         if (isCpuTurn) cheer(); else { obj.saves++; coins += 10; keep(); }
-      } else if (isCpuTurn) obj.score[1]++;
+      } else if (isCpuTurn) { obj.score[1]++; netShake = 0.8; goalFlash = 1; }
       tone(ok ? 700 : 150, 0.3);
 
       if (isCpuTurn) {
@@ -994,13 +1017,18 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
       }
     }
   }
+  if (netShake > 0) netShake = Math.max(0, netShake - dt * 2.5);
+  if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - dt * 2.2);
+
   scene(now);
-  g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
-  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+  drawGoalNet();
   player(keeper, 212, "#ffd84d", 32, dive);
   const t = Math.max(0, Math.min(1, sh.t));
-  shadow(200 + (sh.x - 200) * t, 402 - 190 * t, 16 - 7 * t);
-  drawBallOnCtx(g, 200 + (sh.x - 200) * t, 390 + (sh.y - 390) * t, 15 - 6 * t, t * 12, false, skin);
+  const bx = 200 + (sh.x - 200) * t;
+  const gy = 390 + (sh.y - 390) * t;
+  const by = gy - Math.sin(Math.PI * t) * 28;
+  shadow(bx, gy + 10, 16 - 7 * t);
+  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 12, false, skin);
   drawSparks(dt);
   rain(now);
 }
@@ -1008,6 +1036,9 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   const {patrol, chase, half, walls, wallSpeed} = diff();
+
+  if (netShake > 0) netShake = Math.max(0, netShake - dt * 2.5);
+  if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - dt * 2.2);
 
   if (gk) { goalie(dt, now, gk, gk.x, false); requestAnimationFrame(frame); return; }
   if (cpu && cpu.turn === 1) { goalie(dt, now, cpu, cpu.gkX, true); requestAnimationFrame(frame); return; }
@@ -1051,11 +1082,7 @@ function frame(now) {
   }
 
   scene(now);
-  g.strokeStyle = "#ffffff55"; g.lineWidth = 1;
-  for (let x = 20; x <= 380; x += 20) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 220); g.stroke(); }
-  for (let y = 60; y <= 220; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(380, y); g.stroke(); }
-  g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
-  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+  drawGoalNet();
 
   if (!duel && !cpu) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
 
@@ -1104,8 +1131,8 @@ function frame(now) {
   g.fillText(label, px, py + 14);
 
   const t = ball ? ball.t : 0;
-  const [bx, by] = ball ? ballPosAt(ball, t) : [200, 390];
-  shadow(bx, 402 - 190 * t, 16 - 7 * t);
+  const [bx, by, gy] = ball ? ballPosAt(ball, t) : [200, 390, 390];
+  shadow(bx, gy + 10, 16 - 7 * t);
   drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.mode === 0), skin);
   drawSparks(dt);
 
@@ -1113,21 +1140,3 @@ function frame(now) {
   if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
   if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
   rain(now);
-  requestAnimationFrame(frame);
-}
-
-let sure = false;
-$("reset").onclick = () => {
-  if (wait || ball || runup) return;
-  if (!sure) { sure = true; $("reset").textContent = "متأكد؟ دوس تاني"; return; }
-  level = 1; total = goals = shots = wind = 0; stars = {};
-  try { localStorage.removeItem("stars"); } catch (e) {}
-  sure = false; $("reset").textContent = "🔄 عيد المستويات من الأول";
-  save(); hud(); info();
-};
-
-hud(); info();
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
