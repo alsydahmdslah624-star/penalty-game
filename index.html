@@ -1219,18 +1219,19 @@ finishShot = () => {
   const goalsNow = fr.goals;
   const secs = Math.round((Date.now() - fr.start) / 1000);
   setTimeout(async () => {
-    fr = null; duel = null; shots = 0; goals = 0; skillReady = true;
+    fr = null; duel = null; shots = 0; goals = 0; skillReady = true; 
     hud(); updateSkillBtn();
     let note = `خسرت! جبت ${goalsNow} أجوان ورا بعض`;
     try {
       const url = `${DB}/friends/${myId}.json`;
       const res = await fetch(url);
       if (!res.ok) throw 0;
-      const p = await res.json() || {played: 0, goals: 0, best: 0, seconds: 0};
+      const p = await res.json() || {played: 0, goals: 0, best: 0, seconds: 0, losses: 0};
       p.name = $("name").value.trim().slice(0, 14);
       p.played = (p.played || 0) + 1;
       p.goals = (p.goals || 0) + goalsNow;
       p.seconds = (p.seconds || 0) + secs;
+     p.losses = (p.losses || 0) + 1;
       if (goalsNow > (p.best || 0)) { p.best = goalsNow; if (goalsNow > 0) note += " 🔥 رقم قياسي جديد!"; }
       else p.best = p.best || 0;
       const put = await fetch(url, {method: "PUT", body: JSON.stringify(p)});
