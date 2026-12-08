@@ -95,7 +95,7 @@ const g = $("c").getContext("2d");
 g.scale(3, 3);
 
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
-let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [], siuAnim = null;
+let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [], celebAnim = null;
 
 try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
 const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
@@ -140,17 +140,17 @@ const teams = [
 ];
 
 const players = [
-  {name: "Cristiano Ronaldo", num: 7, time: 0.35, reach: 8, block: 22, mode: 0, skill: "Fire Shot (Pierces Wall)", isRonaldo: true},
-  {name: "Liam Vance", num: 10, time: 0.38, reach: 8, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)"},
-  {name: "Noah Sterling", num: 7, time: 0.50, reach: 2, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"},
-  {name: "Lucas Thorne", num: 11, time: 0.50, reach: 8, block: 17, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
-  {name: "Mason Blade", num: 9, time: 0.34, reach: 6, block: 22, mode: 3, skill: "Sonic Strike (Ultra Speed)"},
-  {name: "Ethan Mercer", num: 8, time: 0.44, reach: 9, block: 21, mode: 1, skill: "Curve R2 (Tricks GK)"},
-  {name: "Oliver Cross", num: 14, time: 0.46, reach: 7, block: 19, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
-  {name: "Logan Ryder", num: 19, time: 0.36, reach: 5, block: 23, mode: 0, skill: "Fire Shot (Pierces Wall)"},
-  {name: "Caleb Hayes", num: 17, time: 0.35, reach: 7, block: 20, mode: 3, skill: "Sonic Strike (Ultra Speed)"},
-  {name: "Owen Brooks", num: 21, time: 0.48, reach: 10, block: 22, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
-  {name: "Dylan Cole", num: 23, time: 0.42, reach: 4, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"}
+  {name: "Cristiano Ronaldo", num: 7, time: 0.35, reach: 8, block: 22, mode: 0, skill: "Fire Shot (Pierces Wall)", isRonaldo: true, celeb: "siu"},
+  {name: "Liam Vance", num: 10, time: 0.38, reach: 8, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)", celeb: "hop"},
+  {name: "Noah Sterling", num: 7, time: 0.50, reach: 2, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)", celeb: "wave"},
+  {name: "Lucas Thorne", num: 11, time: 0.50, reach: 8, block: 17, mode: 2, skill: "Slow-Mo (Freezes Defense)", celeb: "pump"},
+  {name: "Mason Blade", num: 9, time: 0.34, reach: 6, block: 22, mode: 3, skill: "Sonic Strike (Ultra Speed)", celeb: "spin"},
+  {name: "Ethan Mercer", num: 8, time: 0.44, reach: 9, block: 21, mode: 1, skill: "Curve R2 (Tricks GK)", celeb: "hop"},
+  {name: "Oliver Cross", num: 14, time: 0.46, reach: 7, block: 19, mode: 2, skill: "Slow-Mo (Freezes Defense)", celeb: "wave"},
+  {name: "Logan Ryder", num: 19, time: 0.36, reach: 5, block: 23, mode: 0, skill: "Fire Shot (Pierces Wall)", celeb: "pump"},
+  {name: "Caleb Hayes", num: 17, time: 0.35, reach: 7, block: 20, mode: 3, skill: "Sonic Strike (Ultra Speed)", celeb: "spin"},
+  {name: "Owen Brooks", num: 21, time: 0.48, reach: 10, block: 22, mode: 2, skill: "Slow-Mo (Freezes Defense)", celeb: "hop"},
+  {name: "Dylan Cole", num: 23, time: 0.42, reach: 4, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)", celeb: "wave"}
 ];
 
 players.forEach((p, i) => $("pl").add(new Option(`#${p.num} ${p.name} — ${p.skill.split("(")[0]}`, i)));
@@ -497,11 +497,14 @@ function cheer() {
   src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
   src.connect(f).connect(v).connect(audio.destination); src.start();
 }
-// احتفال "سووو" الخاص بكريستيانو رونالدو فقط
+// احتفال "سووو" الخاص بكريستيانو فقط، واحتفال بسيط مختلف لكل لاعب آخر
 const SIUU_AUDIO_URL = "";
-function siuuu() {
-  if (!me().isRonaldo) return;
-  siuAnim = { t: 0, dur: 1.35 };
+function celebrateGoal() {
+  const p = me();
+  const isR = !!p.isRonaldo;
+  celebAnim = { t: 0, dur: isR ? 1.35 : 0.95, type: p.celeb || "hop", isRonaldo: isR };
+
+  if (!isR) return;
   if (SIUU_AUDIO_URL) {
     try { const a = new Audio(SIUU_AUDIO_URL); a.volume = 0.9; a.play().catch(() => {}); return; } catch (e) {}
   }
@@ -558,7 +561,7 @@ const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad,
 const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const shadow = (x, y, w) => { g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x, y, w, w / 4, 0, 0, 7); g.fill(); };
 
-function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "", jumpY = 0, spinX = 1, pose = "normal") {
+function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "", jumpY = 0, spinX = 1, pose = "normal", armPhase = 0) {
   g.save();
   g.translate(x, y);
   shadow(0, 0, 18 * Math.max(0.65, 1 - jumpY * 0.006));
@@ -566,22 +569,28 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jersey
   g.scale(spinX, 1);
   g.rotate(tilt);
 
+  line(-5, -26, -9, -2, "#e0ac7e", 6);
+  line(5, -26, 9 + kick * 12, -2 - kick * 10, "#e0ac7e", 6);
+  line(-9, -12, -9, -2, shirt, 6);
+  line(9 + kick * 6, -12 - kick * 5, 9 + kick * 12, -2 - kick * 10, shirt, 6);
+  g.fillStyle = "#151515"; g.fillRect(-15, -3, 10, 5); g.fillRect(5 + kick * 12, -3 - kick * 10, 10, 5);
+  g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
+
   if (pose === "siu") {
-    line(-5, -26, -15, -2, "#e0ac7e", 6);
-    line(5, -26, 12, -2, "#e0ac7e", 6);
-    line(-9, -12, -15, -2, shirt, 6);
-    line(9, -12, 12, -2, shirt, 6);
-    g.fillStyle = "#151515"; g.fillRect(-20, -3, 10, 5); g.fillRect(7, -3, 10, 5);
-    g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
     line(-11, -52, -28, -44, shirt, 7);
     line(11, -52, 28, -44, shirt, 7);
+  } else if (pose === "up") {
+    line(-11, -52, -22, -68, shirt, 7);
+    line(11, -52, 22, -68, shirt, 7);
+  } else if (pose === "wave") {
+    const wy = -56 + Math.sin(armPhase * 12) * 10;
+    line(-11, -52, -24, wy, shirt, 7);
+    line(11, -52, 24, -wy - 100, shirt, 7);
+  } else if (pose === "pump") {
+    const pyArm = -46 - Math.abs(Math.sin(armPhase * 8)) * 18;
+    line(-11, -52, -arm, -46, shirt, 7);
+    line(11, -52, 18, pyArm, shirt, 7);
   } else {
-    line(-5, -26, -9, -2, "#e0ac7e", 6);
-    line(5, -26, 9 + kick * 12, -2 - kick * 10, "#e0ac7e", 6);
-    line(-9, -12, -9, -2, shirt, 6);
-    line(9 + kick * 6, -12 - kick * 5, 9 + kick * 12, -2 - kick * 10, shirt, 6);
-    g.fillStyle = "#151515"; g.fillRect(-15, -3, 10, 5); g.fillRect(5 + kick * 12, -3 - kick * 10, 10, 5);
-    g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
     line(-11, -52, -arm, -46 - Math.abs(tilt) * 14, shirt, 7);
     line(11, -52, arm, -46 - Math.abs(tilt) * 14, shirt, 7);
   }
@@ -765,7 +774,7 @@ function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!audio && AC) audio = new AC();
   $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
-  skillReady = true; skillActive = false; dive = 0; runup = null; siuAnim = null;
+  skillReady = true; skillActive = false; dive = 0; runup = null; celebAnim = null;
   wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
   updateSkillBtn(); whistle();
   const el = document.documentElement;
@@ -899,7 +908,7 @@ function finishShot() {
   else {
     $("msg").textContent = isR ? "سوووووو! جووووول! 🎉" : "جوووول! 🎉";
     cheer();
-    siuuu();
+    celebrateGoal();
     if (duel) duel.score[duel.turn]++;
     else if (cpu) cpu.score[0]++;
     else {
@@ -917,10 +926,10 @@ function finishShot() {
 
   hud(); save();
   wait = true;
-  const waitMs = (isR && siuAnim) ? 1350 : 950;
+  const waitMs = isR ? 1350 : 950;
   setTimeout(() => {
     const need = diff().need;
-    dive = 0; siuAnim = null;
+    dive = 0; celebAnim = null;
     if (cpu) {
       cpu.n++; cpu.turn = 1; cpu.gkX = 200; keeper = 200;
       cpu.shot = newShot();
@@ -973,7 +982,7 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
         $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "الكمبيوتر سجل! ⚽";
         hud(); wait = true;
         setTimeout(() => {
-          dive = 0; obj.n++; obj.turn = 0; wait = false;
+          dive = 0; celebAnim = null; obj.n++; obj.turn = 0; wait = false;
           const [a, b] = obj.score, leftA = Math.max(0, 5 - Math.ceil(obj.n / 2)), leftB = Math.max(0, 5 - Math.floor(obj.n / 2));
           const earlyWin = obj.n <= 10 && (a > b + leftB || b > a + leftA);
           const suddenDeathEnd = obj.n >= 10 && obj.n % 2 === 0 && a !== b;
@@ -989,7 +998,7 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
       } else {
         obj.n++;
         $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
-        if (obj.n < 5) { setTimeout(() => { dive = 0; obj.shot = newShot(); whistle(); }, 400); }
+        if (obj.n < 5) { setTimeout(() => { dive = 0; celebAnim = null; obj.shot = newShot(); whistle(); }, 400); }
         hud();
       }
     }
@@ -1028,8 +1037,8 @@ function frame(now) {
     }
   }
 
-  if (siuAnim) {
-    siuAnim.t = Math.min(1, siuAnim.t + dt / siuAnim.dur);
+  if (celebAnim) {
+    celebAnim.t = Math.min(1, celebAnim.t + dt / celebAnim.dur);
   }
 
   if (!ball) {
@@ -1069,35 +1078,51 @@ function frame(now) {
   const rt = runup ? runup.t : 0;
   let px = runup ? 132 + rt * 32 : ball ? 164 : 158;
   let py = runup ? 446 - rt * 22 : ball ? 424 : 428;
-  let jumpY = 0, spinX = 1, pTilt = 0, pose = "normal";
+  let jumpY = 0, spinX = 1, pTilt = 0, pose = "normal", armPhase = 0;
   const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
 
-  if (plObj.isRonaldo && siuAnim) {
-    const p = siuAnim.t;
-    if (p < 0.25) {
-      const k = p / 0.25;
-      px = 164 + k * 24;
-      py = 424 - k * 8;
-      pTilt = -0.14;
-    } else if (p < 0.72) {
-      const k = (p - 0.25) / 0.47;
-      px = 188 + k * 12;
-      py = 416;
-      jumpY = Math.sin(Math.PI * k) * 34;
-      spinX = Math.max(0.18, Math.abs(Math.cos(Math.PI * k)));
-      pTilt = -0.12 * Math.sin(Math.PI * k);
-    } else {
-      px = 200;
-      py = 416;
-      jumpY = 0;
-      spinX = 1;
-      pose = "siu";
+  if (celebAnim) {
+    const p = celebAnim.t;
+    armPhase = p;
+    if (celebAnim.isRonaldo) {
+      if (p < 0.25) {
+        const k = p / 0.25;
+        px = 164 + k * 24;
+        py = 424 - k * 8;
+        pTilt = -0.14;
+      } else if (p < 0.72) {
+        const k = (p - 0.25) / 0.47;
+        px = 188 + k * 12;
+        py = 416;
+        jumpY = Math.sin(Math.PI * k) * 34;
+        spinX = Math.max(0.18, Math.abs(Math.cos(Math.PI * k)));
+        pTilt = -0.12 * Math.sin(Math.PI * k);
+      } else {
+        px = 200;
+        py = 416;
+        jumpY = 0;
+        spinX = 1;
+        pose = "siu";
+      }
+    } else if (celebAnim.type === "hop") {
+      jumpY = Math.sin(Math.PI * p) * 14;
+      pose = "up";
+    } else if (celebAnim.type === "wave") {
+      jumpY = Math.abs(Math.sin(Math.PI * p * 2)) * 6;
+      pose = "wave";
+    } else if (celebAnim.type === "pump") {
+      pTilt = -0.06 * Math.sin(Math.PI * p);
+      pose = "pump";
+    } else if (celebAnim.type === "spin") {
+      jumpY = Math.sin(Math.PI * p) * 10;
+      spinX = Math.max(0.2, Math.abs(Math.cos(Math.PI * p)));
+      pose = "up";
     }
   } else {
     pTilt = kick ? -0.12 : 0;
   }
 
-  player(px, py, tm.c1, 18, pTilt, kick, tm.c2 || "#111", plObj.num, jumpY, spinX, pose);
+  player(px, py, tm.c1, 18, pTilt, kick, tm.c2 || "#111", plObj.num, jumpY, spinX, pose, armPhase);
 
   const label = $("name").value.trim() || plObj.name;
   g.fillStyle = "#fff"; g.font = "bold 12px Tahoma"; g.textAlign = "center";
@@ -1109,25 +1134,4 @@ function frame(now) {
   drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.mode === 0), skin);
   drawSparks(dt);
 
-  g.fillStyle = "#fff"; g.font = "bold 15px Tahoma"; g.textAlign = "center";
-  if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
-  if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
-  rain(now);
-  requestAnimationFrame(frame);
-}
-
-let sure = false;
-$("reset").onclick = () => {
-  if (wait || ball || runup) return;
-  if (!sure) { sure = true; $("reset").textContent = "متأكد؟ دوس تاني"; return; }
-  level = 1; total = goals = shots = wind = 0; stars = {};
-  try { localStorage.removeItem("stars"); } catch (e) {}
-  sure = false; $("reset").textContent = "🔄 عيد المستويات من الأول";
-  save(); hud(); info();
-};
-
-hud(); info();
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
+  g.fillStyle = "#fff"; g.font = "bold 15px Tahoma"; g.textAlign 
