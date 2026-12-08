@@ -541,7 +541,7 @@ $("closeShop").onclick = () => { $("shopModal").hidden = true; $("home").hidden 
 $("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
 $("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
 
-let custom = null; // {gkLevel: 0..3, walls: 0..4, freeGoals: 0}
+let custom = null;
 $("openCustom").onclick = () => {
   if (!completed50 || wait || ball || runup) return;
   $("home").hidden = true; $("shopModal").hidden = true; $("customModal").hidden = false;
@@ -1144,4 +1144,5 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
           } else {
             $("msg").textContent = "دورك تشوط!";
           }
-          
+          hud(); updateSkillBtn(); whistle();
+        },
