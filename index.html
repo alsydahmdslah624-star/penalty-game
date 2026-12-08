@@ -9,7 +9,7 @@
 body{font-family:Tahoma,sans-serif;background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;color:#fff;text-align:center;padding:6px;min-height:100vh}
 h1{font-size:2rem;color:#ffd84d;text-shadow:0 3px 0 #0007;margin:6px 0 10px}
 body:has(#game:not([hidden])) h1{display:none}
-#home,#shopModal{max-width:440px;margin:auto;padding:16px;background:#0007;border:2px solid #fff3;border-radius:20px;backdrop-filter:blur(6px)}
+#home,#shopModal{max-width:450px;margin:auto;padding:16px;background:#0007;border:2px solid #fff3;border-radius:20px;backdrop-filter:blur(6px)}
 #hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;max-width:600px;margin:6px auto;font-weight:bold;color:#ffd84d}
 canvas{display:block;margin:auto;width:min(100%, calc((100vh - 205px) * 400 / 460));width:min(100%, calc((100dvh - 205px) * 400 / 460));border-radius:12px;touch-action:none;cursor:crosshair;border:3px solid #fff5;box-shadow:0 10px 30px #0008}
 #msg{min-height:1.6em;margin:4px;font-size:1.15rem;font-weight:bold}
@@ -24,14 +24,14 @@ button:active{transform:translateY(3px);box-shadow:none}
 #bg .on{background:#ffd84d;color:#111}
 #board{font-size:0.85rem;color:#cfe6ff;margin-top:6px;background:#0004;padding:6px;border-radius:12px}
 .pick-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;flex-wrap:wrap}
-.crest-badge{width:34px;height:34px;border-radius:10px;border:2px solid #fff5;background:#0005;vertical-align:middle}
+.crest-badge{width:40px;height:40px;border-radius:12px;border:2px solid #ffd84d88;background:#0005;vertical-align:middle}
 .tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
 .tabs button.active{background:#ffd84d;color:#111}
-.shop-list{max-height:310px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
+.shop-list{max-height:320px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
 .item-card{background:#ffffff12;border:1px solid #fff2;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px}
 .item-card.selected{border-color:#ffd84d;background:#ffd84d22}
 .item-name{font-size:0.85rem;font-weight:bold}
-.item-sub{font-size:0.75rem;color:#cfe6ff}
+.item-sub{font-size:0.74rem;color:#cfe6ff}
 .buy-btn{background:#ffd84d;color:#111;padding:5px 10px;font-size:0.8rem}
 .eq-btn{background:#29b6f6;color:#fff;padding:5px 10px;font-size:0.8rem}
 .locked-btn{background:#555;color:#ddd;padding:5px 10px;font-size:0.8rem}
@@ -44,7 +44,7 @@ button:active{transform:translateY(3px);box-shadow:none}
   <p id="info"></p><br>
   <div class="pick-row">
     <span>الفرقة / المنتخب:</span>
-    <canvas id="teamBadge" class="crest-badge" width="68" height="68"></canvas>
+    <canvas id="teamBadge" class="crest-badge" width="80" height="80"></canvas>
     <select id="team"></select>
   </div>
   <div class="pick-row">
@@ -62,7 +62,7 @@ button:active{transform:translateY(3px);box-shadow:none}
   <button id="two">👥 لعب لاتنين</button>
   <button id="gkb">🧤 العب حارس</button>
   <button id="cupb">🏆 البطولة</button>
-  <p><br><input id="name" maxlength="10" placeholder="اكتب اسمك"></p>
+  <p><br><input id="name" maxlength="14" placeholder="اكتب اسمك"></p>
   <p id="daily" style="margin-top:6px;font-size:.9rem;color:#ffd84d"></p>
   <div id="board"></div><br>
   <button id="reset">🔄 عيد المستويات من الأول</button>
@@ -100,34 +100,59 @@ let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [];
 try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
 const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
 
-// فرق وأندية + منتخبات كتير (الاسم، اللون الأساسي، اللون الثانوي، السعر، النوع)
 const teams = [
-  {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club"},
-  {name: "الزمالك", c1: "#ffffff", c2: "#d0101c", price: 0, kind: "club"},
-  {name: "ريال مدريد", c1: "#f4f4f4", c2: "#5b2c83", price: 60, kind: "club"},
-  {name: "برشلونة", c1: "#7a1546", c2: "#1d4ed8", price: 60, kind: "club"},
-  {name: "ليفربول", c1: "#c8102e", c2: "#00b2a9", price: 80, kind: "club"},
-  {name: "مانشستر سيتي", c1: "#6cabdd", c2: "#1c2c5b", price: 80, kind: "club"},
-  {name: "بايرن ميونخ", c1: "#dc052d", c2: "#0066b2", price: 100, kind: "club"},
-  {name: "منتخب مصر 🇪🇬", c1: "#c8102e", c2: "#111111", price: 50, kind: "nt"},
-  {name: "منتخب الأرجنتين 🇦🇷", c1: "#75aadb", c2: "#ffffff", price: 100, kind: "nt"},
-  {name: "منتخب البرازيل 🇧🇷", c1: "#ffdf00", c2: "#009c3b", price: 120, kind: "nt"},
-  {name: "منتخب فرنسا 🇫🇷", c1: "#1d3b8b", c2: "#ffffff", price: 120, kind: "nt"},
-  {name: "منتخب المغرب 🇲🇦", c1: "#c1272d", c2: "#006233", price: 90, kind: "nt"},
-  {name: "منتخب إسبانيا 🇪🇸", c1: "#aa151b", c2: "#f1bf00", price: 120, kind: "nt"},
-  {name: "منتخب ألمانيا 🇩🇪", c1: "#ffffff", c2: "#111111", price: 110, kind: "nt"},
-  {name: "منتخب إنجلترا 🏴󠁧󠁢󠁥󠁮󠁧󠁿", c1: "#ffffff", c2: "#cf081f", price: 110, kind: "nt"},
-  {name: "منتخب البرتغال 🇵🇹", c1: "#006600", c2: "#ff0000", price: 130, kind: "nt"},
-  {name: "منتخب إيطاليا 🇮🇹", c1: "#0066b2", c2: "#ffffff", price: 110, kind: "nt"}
+  {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club", flag: "ahly"},
+  {name: "الزمالك", c1: "#ffffff", c2: "#d0101c", price: 0, kind: "club", flag: "zamalek"},
+  {name: "ريال مدريد", c1: "#f8f9fa", c2: "#5b2c83", price: 60, kind: "club", flag: "madrid"},
+  {name: "برشلونة", c1: "#7a1546", c2: "#1d4ed8", price: 60, kind: "club", flag: "barca"},
+  {name: "ليفربول", c1: "#c8102e", c2: "#f6eb61", price: 80, kind: "club", flag: "liverpool"},
+  {name: "مانشستر سيتي", c1: "#6cabdd", c2: "#1c2c5b", price: 80, kind: "club", flag: "city"},
+  {name: "بايرن ميونخ", c1: "#dc052d", c2: "#0066b2", price: 90, kind: "club", flag: "bayern"},
+  {name: "أرسنال", c1: "#ef0107", c2: "#ffffff", price: 85, kind: "club", flag: "arsenal"},
+  {name: "باريس سان جيرمان", c1: "#1b2845", c2: "#da291c", price: 95, kind: "club", flag: "psg"},
+  {name: "إنتر ميلان", c1: "#010e80", c2: "#111111", price: 85, kind: "club", flag: "inter"},
+  {name: "إيه سي ميلان", c1: "#fb090b", c2: "#111111", price: 85, kind: "club", flag: "milan"},
+  {name: "يوفنتوس", c1: "#ffffff", c2: "#111111", price: 85, kind: "club", flag: "juve"},
+  {name: "أتلتيكو مدريد", c1: "#cb3524", c2: "#272e61", price: 80, kind: "club", flag: "atletico"},
+  {name: "الهلال", c1: "#1e56a0", c2: "#ffffff", price: 80, kind: "club", flag: "hilal"},
+  {name: "النصر", c1: "#ffd700", c2: "#1b2a4a", price: 80, kind: "club", flag: "nassr"},
+
+  {name: "مصر", c1: "#ce1126", c2: "#ffffff", c3: "#111111", price: 50, kind: "nt", flag: "egypt"},
+  {name: "الأرجنتين", c1: "#75aadb", c2: "#ffffff", price: 100, kind: "nt", flag: "argentina"},
+  {name: "البرازيل", c1: "#009c3b", c2: "#ffdf00", c3: "#002776", price: 120, kind: "nt", flag: "brazil"},
+  {name: "فرنسا", c1: "#002654", c2: "#ffffff", c3: "#ce1126", price: 120, kind: "nt", flag: "france"},
+  {name: "المغرب", c1: "#c1272d", c2: "#006233", price: 90, kind: "nt", flag: "morocco"},
+  {name: "إسبانيا", c1: "#aa151b", c2: "#f1bf00", price: 120, kind: "nt", flag: "spain"},
+  {name: "ألمانيا", c1: "#111111", c2: "#dd0000", c3: "#ffce00", price: 110, kind: "nt", flag: "germany"},
+  {name: "إنجلترا", c1: "#ffffff", c2: "#cf081f", price: 110, kind: "nt", flag: "england"},
+  {name: "البرتغال", c1: "#006600", c2: "#ff0000", c3: "#ffd700", price: 130, kind: "nt", flag: "portugal"},
+  {name: "إيطاليا", c1: "#008c45", c2: "#ffffff", c3: "#cd212a", price: 110, kind: "nt", flag: "italy"},
+  {name: "هولندا", c1: "#ae1c28", c2: "#ffffff", c3: "#21468b", price: 100, kind: "nt", flag: "netherlands"},
+  {name: "كرواتيا", c1: "#ff0000", c2: "#ffffff", c3: "#171796", price: 100, kind: "nt", flag: "croatia"},
+  {name: "بلجيكا", c1: "#111111", c2: "#fdda24", c3: "#ef3340", price: 100, kind: "nt", flag: "belgium"},
+  {name: "الأوروجواي", c1: "#0038a8", c2: "#ffffff", c3: "#fcd116", price: 95, kind: "nt", flag: "uruguay"},
+  {name: "الولايات المتحدة", c1: "#3c3b6e", c2: "#b22234", c3: "#ffffff", price: 90, kind: "nt", flag: "usa"},
+  {name: "اليابان", c1: "#ffffff", c2: "#bc002d", price: 95, kind: "nt", flag: "japan"},
+  {name: "كوريا الجنوبية", c1: "#ffffff", c2: "#cd2e3a", c3: "#0047a0", price: 95, kind: "nt", flag: "korea"},
+  {name: "السعودية", c1: "#006c35", c2: "#ffffff", price: 85, kind: "nt", flag: "saudi"},
+  {name: "السنغال", c1: "#00853f", c2: "#fdef42", c3: "#e31b23", price: 90, kind: "nt", flag: "senegal"},
+  {name: "كولومبيا", c1: "#fcd116", c2: "#003893", c3: "#ce1126", price: 90, kind: "nt", flag: "colombia"}
 ];
 
 const players = [
-  {name: "كريم الصاروخ (شوطة نارية)", time: 0.38, reach: 8, block: 24, skill: "🔥 شوطة نارية (تخترق الدفاع)"},
-  {name: "ياسين القناص (R2 لولبية)", time: 0.5, reach: 2, block: 24, skill: "🌀 R2 لولبية (تخدع الحارس)"},
-  {name: "عمر الحريف (تبطيء الوقت)", time: 0.5, reach: 8, block: 17, skill: "⏳ تبطيء الحارس والمدافعين"}
+  {name: "Liam Vance", num: 10, time: 0.38, reach: 8, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)"},
+  {name: "Noah Sterling", num: 7, time: 0.50, reach: 2, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"},
+  {name: "Lucas Thorne", num: 11, time: 0.50, reach: 8, block: 17, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
+  {name: "Mason Blade", num: 9, time: 0.34, reach: 6, block: 22, mode: 3, skill: "Sonic Strike (Ultra Speed)"},
+  {name: "Ethan Mercer", num: 8, time: 0.44, reach: 9, block: 21, mode: 1, skill: "Curve R2 (Tricks GK)"},
+  {name: "Oliver Cross", num: 14, time: 0.46, reach: 7, block: 19, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
+  {name: "Logan Ryder", num: 19, time: 0.36, reach: 5, block: 23, mode: 0, skill: "Fire Shot (Pierces Wall)"},
+  {name: "Caleb Hayes", num: 17, time: 0.35, reach: 7, block: 20, mode: 3, skill: "Sonic Strike (Ultra Speed)"},
+  {name: "Owen Brooks", num: 21, time: 0.48, reach: 10, block: 22, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
+  {name: "Dylan Cole", num: 23, time: 0.42, reach: 4, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"}
 ];
 
-players.forEach((p, i) => $("pl").add(new Option(p.name, i)));
+players.forEach((p, i) => $("pl").add(new Option(`#${p.num} ${p.name} — ${p.skill.split("(")[0]}`, i)));
 
 let coins = 0, owned = [0], skin = 0, ownedTeams = [0, 1], wind = 0, bestCpu = 0, shopTab = "teams";
 try {
@@ -152,38 +177,152 @@ const keep = () => {
   try { localStorage.setItem("shop", JSON.stringify({coins, owned, skin, ownedTeams, bestCpu})); } catch (e) {}
 };
 
-// رسم شعار/صورة مصغرة لأي فرقة أو منتخب على كانفاس صغير
-function drawTeamCrest(ctx, idx, size = 68) {
+// رسم علم واقعي أو شعار نادي بتناسب مريح داخل إطار
+function drawTeamCrest(ctx, idx, size = 80) {
   const t = teams[idx];
   ctx.clearRect(0, 0, size, size);
-  const cx = size / 2, cy = size / 2, r = size * 0.4;
+  const pad = size * 0.08;
+  const w = size - pad * 2;
+  const h = w * 0.68;
+  const y0 = (size - h) / 2;
+
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.roundRect(pad, y0, w, h, size * 0.08);
   ctx.clip();
-  ctx.fillStyle = t.c1;
-  ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = t.c2;
-  if (t.kind === "nt") {
-    ctx.fillRect(0, cy - r * 0.25, size, r * 0.5);
-  } else {
+
+  const f = t.flag;
+  if (f === "egypt" || f === "germany") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h / 3);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad, y0 + h / 3, w, h / 3);
+    ctx.fillStyle = t.c3; ctx.fillRect(pad, y0 + 2 * h / 3, w, h / 3);
+    if (f === "egypt") {
+      ctx.fillStyle = "#d4af37";
+      ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.11, 0, 7); ctx.fill();
+    }
+  } else if (f === "france" || f === "italy" || f === "belgium" || f === "netherlands") {
+    if (f !== "netherlands") {
+      ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w / 3, h);
+      ctx.fillStyle = t.c2; ctx.fillRect(pad + w / 3, y0, w / 3, h);
+      ctx.fillStyle = t.c3; ctx.fillRect(pad + 2 * w / 3, y0, w / 3, h);
+    } else {
+      ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h / 3);
+      ctx.fillStyle = t.c2; ctx.fillRect(pad, y0 + h / 3, w, h / 3);
+      ctx.fillStyle = t.c3; ctx.fillRect(pad, y0 + 2 * h / 3, w, h / 3);
+    }
+  } else if (f === "argentina") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h / 3);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad, y0 + h / 3, w, h / 3);
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0 + 2 * h / 3, w, h / 3);
+    ctx.fillStyle = "#f4b41a";
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.13, 0, 7); ctx.fill();
+  } else if (f === "brazil") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
     ctx.beginPath();
-    ctx.moveTo(0, size);
-    ctx.lineTo(size, 0);
-    ctx.lineTo(size, size);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(pad + w / 2, y0 + h * 0.12);
+    ctx.lineTo(pad + w * 0.9, y0 + h / 2);
+    ctx.lineTo(pad + w / 2, y0 + h * 0.88);
+    ctx.lineTo(pad + w * 0.1, y0 + h / 2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = t.c3;
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.21, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad + w * 0.31, y0 + h / 2); ctx.lineTo(pad + w * 0.69, y0 + h * 0.44); ctx.stroke();
+  } else if (f === "morocco") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.strokeStyle = t.c2; ctx.lineWidth = 2;
+    const cx = pad + w / 2, cy = y0 + h / 2, r = h * 0.24;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a1 = -Math.PI / 2 + (i * 4 * Math.PI) / 5;
+      const x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
+      if (i === 0) ctx.moveTo(x1, y1); else ctx.lineTo(x1, y1);
+    }
+    ctx.closePath(); ctx.stroke();
+  } else if (f === "japan") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.27, 0, 7); ctx.fill();
+  } else if (f === "england") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
+    ctx.fillRect(pad + w * 0.42, y0, w * 0.16, h);
+    ctx.fillRect(pad, y0 + h * 0.36, w, h * 0.28);
+  } else if (f === "spain") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h * 0.25);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad, y0 + h * 0.25, w, h * 0.5);
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0 + h * 0.75, w, h * 0.25);
+    ctx.fillStyle = t.c1; ctx.fillRect(pad + w * 0.25, y0 + h * 0.35, w * 0.14, h * 0.3);
+  } else if (f === "portugal") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w * 0.4, h);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad + w * 0.4, y0, w * 0.6, h);
+    ctx.fillStyle = t.c3;
+    ctx.beginPath(); ctx.arc(pad + w * 0.4, y0 + h / 2, h * 0.2, 0, 7); ctx.fill();
+  } else if (f === "saudi") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
+    ctx.fillRect(pad + w * 0.22, y0 + h * 0.45, w * 0.56, h * 0.12);
+    ctx.fillRect(pad + w * 0.22, y0 + h * 0.63, w * 0.52, h * 0.06);
+  } else if (f === "korea") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.24, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = t.c3;
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.24, 0, Math.PI); ctx.fill();
+  } else if (f === "usa") {
+    ctx.fillStyle = t.c3; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
+    for (let r = 0; r < 7; r++) ctx.fillRect(pad, y0 + r * (h / 13) * 2, w, h / 13);
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w * 0.45, h * 0.54);
+  } else if (f === "croatia") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h / 3);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad, y0 + h / 3, w, h / 3);
+    ctx.fillStyle = t.c3; ctx.fillRect(pad, y0 + 2 * h / 3, w, h / 3);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      ctx.fillStyle = (r + c) % 2 ? t.c2 : t.c1;
+      ctx.fillRect(pad + w * 0.36 + c * (w * 0.07), y0 + h * 0.28 + r * (h * 0.14), w * 0.07, h * 0.14);
+    }
+  } else if (f === "uruguay") {
+    ctx.fillStyle = t.c2; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c1;
+    for (let r = 0; r < 4; r++) ctx.fillRect(pad, y0 + (r * 2 + 1) * (h / 9), w, h / 9);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad, y0, w * 0.4, h * 0.45);
+    ctx.fillStyle = t.c3; ctx.beginPath(); ctx.arc(pad + w * 0.2, y0 + h * 0.22, h * 0.14, 0, 7); ctx.fill();
+  } else if (f === "senegal" || f === "colombia") {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w / 3, h);
+    ctx.fillStyle = t.c2; ctx.fillRect(pad + w / 3, y0, w / 3, h);
+    ctx.fillStyle = t.c3; ctx.fillRect(pad + 2 * w / 3, y0, w / 3, h);
+    if (f === "senegal") {
+      ctx.fillStyle = t.c1;
+      ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.13, 0, 7); ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h);
+    ctx.fillStyle = t.c2;
+    ctx.beginPath();
+    ctx.moveTo(pad, y0 + h);
+    ctx.lineTo(pad + w, y0);
+    ctx.lineTo(pad + w, y0 + h);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffd84d";
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.22, 0, 7); ctx.fill();
+    ctx.fillStyle = t.c1;
+    ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.12, 0, 7); ctx.fill();
   }
-  // نجمة أو رمز في المنتصف
-  ctx.fillStyle = t.c1 === "#ffffff" || t.c1 === "#f4f4f4" ? "#111" : "#fff";
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.26, 0, Math.PI * 2);
-  ctx.fill();
+
+  const sheen = ctx.createLinearGradient(pad, y0, pad + w, y0 + h);
+  sheen.addColorStop(0, "#ffffff38");
+  sheen.addColorStop(0.5, "#ffffff00");
+  sheen.addColorStop(1, "#00000028");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(pad, y0, w, h);
+
   ctx.restore();
   ctx.strokeStyle = "#ffd84d";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.roundRect(pad, y0, w, h, size * 0.08);
   ctx.stroke();
 }
 
@@ -192,7 +331,8 @@ function refreshTeamSelect() {
   $("team").length = 0;
   teams.forEach((t, i) => {
     const unlocked = ownedTeams.includes(i);
-    $("team").add(new Option(unlocked ? t.name : `${t.name} 🔒 (${t.price})`, i));
+    const tag = t.kind === "nt" ? "منتخب" : "نادي";
+    $("team").add(new Option(unlocked ? `[${tag}] ${t.name}` : `[${tag}] ${t.name} 🔒 (${t.price})`, i));
   });
   $("team").value = ownedTeams.includes(cur) ? cur : 0;
   drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
@@ -216,7 +356,7 @@ $("team").onchange = () => {
   try { localStorage.setItem("team", $("team").value); } catch (e) {}
 };
 $("pl").onchange = () => { try { localStorage.setItem("pl", $("pl").value); } catch (e) {} };
-const me = () => players[$("pl").value];
+const me = () => players[+$("pl").value] || players[0];
 
 let weather = "day";
 document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
@@ -224,7 +364,6 @@ document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#bg button").forEach(o => o.classList.toggle("on", o === b));
 });
 
-// المتجر
 function renderShop() {
   $("shopCoins").textContent = `رصيدك الحالي: ${coins} 🪙`;
   $("tabTeams").classList.toggle("active", shopTab === "teams");
@@ -239,8 +378,8 @@ function renderShop() {
       const isOwned = ownedTeams.includes(i);
       card.className = "item-card" + (isSelected ? " selected" : "");
       const ic = document.createElement("canvas");
-      ic.width = 56; ic.height = 56; ic.className = "crest-badge";
-      drawTeamCrest(ic.getContext("2d"), i, 56);
+      ic.width = 64; ic.height = 64; ic.className = "crest-badge";
+      drawTeamCrest(ic.getContext("2d"), i, 64);
 
       const nm = document.createElement("div");
       nm.className = "item-name";
@@ -270,7 +409,6 @@ function renderShop() {
         btn.onclick = () => {
           if (coins >= t.price) {
             coins -= t.price; ownedTeams.push(i);
-            $("team").value = i;
             refreshTeamSelect(); $("team").value = i;
             drawTeamCrest($("teamBadge").getContext("2d"), i);
             try { localStorage.setItem("team", i); } catch (e) {}
@@ -295,7 +433,7 @@ function renderShop() {
       const preview = document.createElement("canvas");
       preview.width = 56; preview.height = 56;
       const pctx = preview.getContext("2d");
-      drawBallOnCtx(pctx, 28, 28, 17, 0.4, b.type === "realFire", i);
+      drawBallOnCtx(pctx, 28, 28, 16, 0.4, b.type === "realFire", i);
 
       const nm = document.createElement("div");
       nm.className = "item-name";
@@ -334,7 +472,6 @@ $("closeShop").onclick = () => { $("shopModal").hidden = true; $("home").hidden 
 $("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
 $("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
 
-// الصوتيات المطورة
 let audio, stars = {};
 try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
 function tone(freq, len, type = "sine", delay = 0, vol = 0.15) {
@@ -361,12 +498,11 @@ function cheer() {
 }
 const whistle = () => tone(2800, 0.28, "whistle", 0, 0.12);
 
-// أدوات الرسم
 const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
 const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const shadow = (x, y, w) => { g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x, y, w, w / 4, 0, 0, 7); g.fill(); };
 
-function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515") {
+function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "") {
   g.save();
   g.translate(x, y);
   g.rotate(tilt);
@@ -380,20 +516,21 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515") {
   line(-11, -52, -arm, -46 - Math.abs(tilt) * 14, shirt, 7);
   line(11, -52, arm, -46 - Math.abs(tilt) * 14, shirt, 7);
   g.fillStyle = shirt; g.fillRect(-12, -58, 24, 26);
-  // شريط/شعار صغير على التيشيرت
-  g.fillStyle = accent; g.fillRect(-5, -52, 10, 5);
+  if (jerseyNum) {
+    g.fillStyle = shirt.toLowerCase() === "#ffffff" || shirt.toLowerCase() === "#f8f9fa" || shirt.toLowerCase() === "#ffd700" ? "#111" : "#fff";
+    g.font = "bold 10px Tahoma";
+    g.textAlign = "center";
+    g.fillText(jerseyNum, 0, -42);
+  }
   dot(0, -67, 9, "#e0ac7e"); dot(0, -71, 7, "#2a1a10");
   g.restore();
 }
 
-// رسم الكورة (بما فيها الكورة النارية الحقيقية بلهب وشرارات)
 function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
   const b = balls[skinIdx] || balls[0];
   if (isFire || b.type === "realFire") {
-    // ذيل لهب وشرارات
     for (let i = 0; i < 6; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = rad * (0.6 + Math.random() * 1.3);
       sparks.push({
         x: x + Math.cos(ang) * rad * 0.5,
         y: y + Math.sin(ang) * rad * 0.5 + 3,
@@ -412,7 +549,6 @@ function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
     ctx.fillStyle = flame;
     ctx.beginPath(); ctx.arc(x, y + rad * 0.2, rad * 2.1, 0, Math.PI * 2); ctx.fill();
 
-    // ألسنة لهب متراقصة حول الكورة
     ctx.save();
     ctx.translate(x, y);
     for (let i = 0; i < 7; i++) {
@@ -435,7 +571,6 @@ function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
   ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
 
   if (isFire || b.type === "realFire") {
-    // نقوش لهب داكنة/صفراء داخل الكورة النارية
     ctx.fillStyle = "#fff176";
     ctx.beginPath(); ctx.arc(x, y, rad * 0.35, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < 4; i++) {
@@ -545,7 +680,8 @@ function updateSkillBtn() {
   b.hidden = !!(gk || duel || (cpu && cpu.turn === 1));
   b.disabled = !skillReady || !!ball || !!runup || wait;
   b.classList.toggle("on", skillActive);
-  b.textContent = skillActive ? `🔥 مفعّلة: ${me().skill.split("(")[0]}` : skillReady ? `⚡ ${me().skill.split("(")[0]}` : "⚡ اتشحنت (تتوفر الليڤل الجاي)";
+  const sName = me().skill.split("(")[0].trim();
+  b.textContent = skillActive ? `⚡ Active: ${sName}` : skillReady ? `⚡ ${sName}` : "⚡ Used (Next Match)";
 }
 $("skillBtn").onclick = () => {
   if (!skillReady || ball || runup || wait) return;
@@ -559,6 +695,7 @@ function startGame() {
   if (!audio && AC) audio = new AC();
   $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
   skillReady = true; skillActive = false; dive = 0; runup = null;
+  wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
   updateSkillBtn(); whistle();
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
@@ -573,7 +710,7 @@ $("back").onclick = () => {
   info(); $("home").hidden = false; $("game").hidden = true;
 };
 
-const newShot = () => ({x: 50 + Math.random() * 300, y: 90 + Math.random() * 110, t: -0.9});
+const newShot = () => ({x: 55 + Math.random() * 290, y: 92 + Math.random() * 105, t: -0.9});
 
 $("cupb").onclick = () => {
   if (wait || ball || runup) return;
@@ -634,8 +771,8 @@ const pos = e => {
 
 $("c").onpointerdown = e => {
   const [px] = pos(e);
-  if (gk) { gk.x = px; dive = Math.sign(px - keeper) * 0.75; }
-  else if (cpu && cpu.turn === 1) { cpu.gkX = px; dive = Math.sign(px - keeper) * 0.75; }
+  if (gk) { gk.x = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
+  else if (cpu && cpu.turn === 1) { cpu.gkX = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
   else path = [pos(e)];
 };
 $("c").onpointermove = e => { if (path.length) path.push(pos(e)); };
@@ -650,29 +787,39 @@ $("c").onpointerup = e => {
     const off = px - (sx + (x - sx) * k);
     if (Math.abs(off) > Math.abs(curve)) curve = off;
   });
-  curve = Math.max(-80, Math.min(80, curve));
+  curve = Math.max(-75, Math.min(75, curve));
   path = [];
   if (y > 250) return;
 
   let useSkill = skillActive;
+  let activeMode = useSkill ? me().mode : -1;
   if (useSkill) {
     skillReady = false; skillActive = false;
-    if (+$("pl").value === 1) curve = (x < 200 ? 1 : -1) * 95;
+    if (activeMode === 1) curve = (x < 200 ? 1 : -1) * 85;
   }
   updateSkillBtn();
 
+  // الريح بتأثر تدريجياً كإزاحة جانبية طبيعية في الهواء بدل القفز المفاجئ
+  const windPush = wind * 1.4;
   runup = {
     t: 0,
-    shot: { x: x + wind, y, t: 0, curve, skill: useSkill ? +$("pl").value : -1 }
+    shot: { x, y, t: 0, curve, windPush, mode: activeMode }
   };
   $("msg").textContent = "";
 };
 
+function ballPosAt(sh, t) {
+  const bx = 200 + (sh.x - 200) * t + (sh.curve || 0) * Math.sin(Math.PI * t) + (sh.windPush || 0) * t * t;
+  const by = 390 + (sh.y - 390) * t;
+  return [bx, by];
+}
+
 function finishShot() {
-  const {x, y, skill} = ball, h = diff().half;
+  const [x, y] = ballPosAt(ball, 1);
+  const {mode} = ball, h = diff().half;
   shots++;
-  const hitPost = (Math.abs(x - 24) < 8 || Math.abs(x - 376) < 8 || Math.abs(y - 64) < 8) && x >= 18 && x <= 382 && y >= 58;
-  const reach = skill === 1 ? -4 : me().reach;
+  const hitPost = (Math.abs(x - 24) < 7 || Math.abs(x - 376) < 7 || Math.abs(y - 64) < 7) && x >= 18 && x <= 382 && y >= 58;
+  const reach = mode === 1 ? -4 : me().reach;
 
   if (blocked) $("msg").textContent = "المدافع قطعها! 🧱";
   else if (hitPost) { $("msg").textContent = "في العارضة! 💥"; tone(220, 0.35, "square"); }
@@ -731,7 +878,7 @@ function finishShot() {
       $("msg").textContent = "خسرت، حاول في نفس الليڤل تاني";
       goals = shots = 0; skillReady = true;
     }
-    wind = level < 20 ? 0 : (Math.random() < 0.5 ? -1 : 1) * Math.round(10 + Math.random() * 20);
+    wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
     ball = null; wait = false; hud(); save(); updateSkillBtn();
     if (!cpu) whistle();
   }, 950);
@@ -739,7 +886,7 @@ function finishShot() {
 
 function goalie(dt, now, obj, targetX, isCpuTurn) {
   const sh = obj.shot;
-  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 290 * dt);
+  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 275 * dt);
   if (sh.t < 1 && !wait) {
     sh.t += dt / 0.85;
     if (sh.t >= 1) {
@@ -792,7 +939,7 @@ function frame(now) {
   if (gk) { goalie(dt, now, gk, gk.x, false); requestAnimationFrame(frame); return; }
   if (cpu && cpu.turn === 1) { goalie(dt, now, cpu, cpu.gkX, true); requestAnimationFrame(frame); return; }
 
-  const slowMo = ball && ball.skill === 2 ? 0.45 : 1;
+  const slowMo = ball && ball.mode === 2 ? 0.42 : 1;
   if (!wait) move += wallSpeed * slowMo * dt;
   const wallX = Array.from({length: walls}, (_, i) => 40 + (move + i * 320 / walls) % 320);
 
@@ -802,7 +949,8 @@ function frame(now) {
       ball = runup.shot;
       runup = null;
       blocked = false;
-      dive = Math.sign(ball.x - keeper) * 0.65;
+      const finalX = ball.x + (ball.windPush || 0);
+      dive = Math.sign(finalX - keeper) * 0.6;
       tone(120, 0.15, "triangle");
     }
   }
@@ -812,13 +960,15 @@ function frame(now) {
     if (keeper > 372 - half) dir = -1;
     if (keeper < 28 + half) dir = 1;
   } else if (!wait) {
-    const gap = ball.x - keeper;
+    const [curX] = ballPosAt(ball, Math.min(1, ball.t));
+    const gap = curX - keeper;
     keeper += Math.sign(gap) * Math.min(Math.abs(gap), chase * slowMo * (weather === "rain" ? 0.8 : 1) * dt);
-    const speed = ball.skill === 0 ? 0.3 : me().time;
+    const speed = ball.mode === 0 ? 0.30 : ball.mode === 3 ? 0.24 : me().time;
     ball.t += dt / speed;
 
-    const cross = 100 / (390 - ball.y), at = 200 + (ball.x - 200) * cross + ball.curve * Math.sin(Math.PI * cross);
-    if (ball.skill !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
+    const cross = 100 / (390 - ball.y);
+    const [at] = ballPosAt(ball, cross);
+    if (ball.mode !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
       blocked = true; ball.t = cross; finishShot();
     } else if (ball.t >= 1) { ball.t = 1; finishShot(); }
   }
@@ -838,24 +988,25 @@ function frame(now) {
   wallX.forEach(w => player(w, 322, "#c93434", 16, 0, 0, "#111"));
 
   const tm = teams[+$("team").value] || teams[0];
+  const plObj = me();
   const rt = runup ? runup.t : 0;
   const px = runup ? 132 + rt * 32 : ball ? 164 : 158;
   const py = runup ? 446 - rt * 22 : ball ? 424 : 428;
   const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
-  player(px, py, tm.c1, 18, kick ? -0.12 : 0, kick, tm.c2);
+  player(px, py, tm.c1, 18, kick ? -0.12 : 0, kick, tm.c2 || "#111", plObj.num);
 
-  g.fillStyle = "#fff"; g.font = "bold 13px Tahoma"; g.textAlign = "center";
-  g.fillText($("name").value, px, py + 14);
+  const label = $("name").value.trim() || plObj.name;
+  g.fillStyle = "#fff"; g.font = "bold 12px Tahoma"; g.textAlign = "center";
+  g.fillText(label, px, py + 14);
 
   const t = ball ? ball.t : 0;
-  const bx = ball ? 200 + (ball.x - 200) * t + ball.curve * Math.sin(Math.PI * t) : 200;
-  const by = ball ? 390 + (ball.y - 390) * t : 390;
+  const [bx, by] = ball ? ballPosAt(ball, t) : [200, 390];
   shadow(bx, 402 - 190 * t, 16 - 7 * t);
-  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.skill === 0), skin);
+  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.mode === 0), skin);
   drawSparks(dt);
 
-  g.fillStyle = "#fff"; g.font = "bold 16px Tahoma"; g.textAlign = "center";
-  if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 450);
+  g.fillStyle = "#fff"; g.font = "bold 15px Tahoma"; g.textAlign = "center";
+  if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
   if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
   rain(now);
   requestAnimationFrame(frame);
