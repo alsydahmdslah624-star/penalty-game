@@ -1231,7 +1231,7 @@ finishShot = () => {
       p.played = (p.played || 0) + 1;
       p.goals = (p.goals || 0) + goalsNow;
       p.seconds = (p.seconds || 0) + secs;
-     p.losses = (p.losses || 0) + 1;
+      p.losses = (p.losses || 0) + 1;
       if (goalsNow > (p.best || 0)) { p.best = goalsNow; if (goalsNow > 0) note += " 🔥 رقم قياسي جديد!"; }
       else p.best = p.best || 0;
       const put = await fetch(url, {method: "PUT", body: JSON.stringify(p)});
