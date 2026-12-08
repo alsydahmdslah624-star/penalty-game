@@ -1209,34 +1209,52 @@ $("c").addEventListener("pointerup", e => { if (fr && fr.over) e.stopImmediatePr
 const oldFinish = finishShot;
 finishShot = () => {
   if (!fr) return oldFinish();
-  duel.n = 0;                 // عشان اللعبة الأصلية متنهيش بعد 10 ضربات
+  duel.n = 0;
   oldFinish();
   const scored = /جو|المقص|سوووو/.test($("msg").textContent);
   if (scored) { fr.goals++; hud(); return; }
- 
-  // ضيّعت ضربة = خسرت
+
   fr.over = true;
   const goalsNow = fr.goals;
   const secs = Math.round((Date.now() - fr.start) / 1000);
+  const playerName = $("name").value.trim().slice(0, 14) || "لاعب";
+
   setTimeout(async () => {
-    fr = null; duel = null; shots = 0; goals = 0; skillReady = true; 
+    fr = null; duel = null; shots = 0; goals = 0; skillReady = true;
     hud(); updateSkillBtn();
+    
     let note = `خسرت! جبت ${goalsNow} أجوان ورا بعض`;
     try {
-      const url = `${DB}/friends/${myId}.json`;
+      const cleanDB = DB.replace(/\/+$/, "");
+      const url = `${cleanDB}/friends/${myId}.json`;
+      
       const res = await fetch(url);
-      if (!res.ok) throw 0;
-      const p = await res.json() || {played: 0, goals: 0, best: 0, seconds: 0, losses: 0};
-      p.name = $("name").value.trim().slice(0, 14);
+      const data = res.ok ? await res.json() : null;
+      const p = data || { played: 0, goals: 0, losses: 0, best: 0, seconds: 0 };
+      
+      p.name = playerName;
       p.played = (p.played || 0) + 1;
       p.goals = (p.goals || 0) + goalsNow;
-      p.seconds = (p.seconds || 0) + secs;
       p.losses = (p.losses || 0) + 1;
-      if (goalsNow > (p.best || 0)) { p.best = goalsNow; if (goalsNow > 0) note += " 🔥 رقم قياسي جديد!"; }
-      else p.best = p.best || 0;
-      const put = await fetch(url, {method: "PUT", body: JSON.stringify(p)});
-      if (!put.ok) throw 0;
-} catch (e) { note += " (النتيجة متحفظتش: " + (e && e.message ? e.message : e) + ")"; }
+      p.seconds = (p.seconds || 0) + secs;
+      
+      if (goalsNow > (p.best || 0)) {
+        p.best = goalsNow;
+        note += " 🔥 رقم قياسي جديد!";
+      }
+
+      const put = await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p)
+      });
+      
+      if (!put.ok) throw new Error("PUT failed with status " + put.status);
+      note += " ✅";
+    } catch (e) {
+      console.error(e);
+      note += ` (النتيجة متحفظتش: ${e.message || e})`;
+    }
     showBoard(note);
   }, 1000);
 };
