@@ -14,29 +14,20 @@ body:has(#game:not([hidden])) h1{display:none}
 canvas{display:block;margin:auto;width:min(100%, calc((100vh - 205px) * 400 / 460));width:min(100%, calc((100dvh - 205px) * 400 / 460));border-radius:12px;touch-action:none;cursor:crosshair;border:3px solid #fff5;box-shadow:0 10px 30px #0008}
 #msg{min-height:1.6em;margin:4px;font-size:1.15rem;font-weight:bold}
 select,input{padding:6px 12px;max-width:100%;border-radius:99px;border:0;font:bold 0.92rem Tahoma,sans-serif;text-align:center}
-button{padding:8px 13px;border:0;border-radius:99px;cursor:pointer;font:bold 0.92rem Tahoma,sans-serif;box-shadow:0 4px 0 #0006;margin:3px;transition:transform .08s}
+button{padding:8px 13px;border:0;border-radius:99px;cursor:pointer;font:bold 0.92rem Tahoma,sans-serif;box-shadow:0 4px 0 #0006;margin:3px}
 button:active{transform:translateY(3px);box-shadow:none}
 #play{font-size:1.2rem;background:#ffd84d;color:#111;margin-top:6px;padding:10px 22px}
-#openDressing{background:#0097a7;color:#fff}
-#openShop{background:#00c853;color:#fff}
-#skillBtn{background:#ff5722;color:#fff}
-#skillBtn.on{background:#ffd84d;color:#000;box-shadow:0 0 14px #ffd84d}
-#skillBtn:disabled{opacity:.45;cursor:not-allowed}
+#skillBtn.on{background:#ffd84d;color:#000}
 #bg .on{background:#ffd84d;color:#111}
 #board{font-size:0.85rem;color:#cfe6ff;margin-top:6px;background:#0004;padding:6px;border-radius:12px}
 .pick-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;flex-wrap:wrap}
-.crest-badge{width:40px;height:40px;border-radius:12px;border:2px solid #ffd84d88;background:#0005;vertical-align:middle}
-.portrait-badge{width:40px;height:40px;border-radius:12px;border:2px solid #4dd0e1aa;background:#091d24;vertical-align:middle}
+.crest-badge,.portrait-badge{width:40px;height:40px;border-radius:12px;background:#0005;vertical-align:middle}
 .tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .tabs button.active{background:#ffd84d;color:#111}
 .shop-list{max-height:320px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
-.item-card{background:#ffffff12;border:1px solid #fff2;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px}
-.item-card.selected{border-color:#ffd84d;background:#ffd84d22}
+.item-card{background:#ffffff12;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px}
 .item-name{font-size:0.85rem;font-weight:bold}
 .item-sub{font-size:0.74rem;color:#cfe6ff}
-.buy-btn{background:#ffd84d;color:#111;padding:5px 10px;font-size:0.8rem}
-.eq-btn{background:#29b6f6;color:#fff;padding:5px 10px;font-size:0.8rem}
-.locked-btn{background:#555;color:#ddd;padding:5px 10px;font-size:0.8rem}
 </style>
 </head>
 <body>
@@ -75,7 +66,7 @@ button:active{transform:translateY(3px);box-shadow:none}
     <select id="pl"></select>
   </div>
   <p id="dressSkillNote" style="font-size:.85rem;color:#9be7c4;margin:8px 0"></p>
-  <button id="closeDressing" style="background:#ef5350;color:#fff">⬅️ رجوع للرئيسية</button>
+  <button id="closeDressing">⬅️ رجوع للرئيسية</button>
 </div>
 
 <div id="shopModal" hidden>
@@ -87,7 +78,7 @@ button:active{transform:translateY(3px);box-shadow:none}
     <button id="tabBalls">⚽ الكور</button>
   </div>
   <div id="shopGrid" class="shop-list"></div><br>
-  <button id="closeShop" style="background:#ef5350;color:#fff">⬅️ رجوع للرئيسية</button>
+  <button id="closeShop">⬅️ رجوع للرئيسية</button>
 </div>
 
 <div id="game" hidden>
@@ -472,7 +463,7 @@ function renderShop() {
       const card = document.createElement("div");
       const isSelected = +$("pl").value === i;
       const isOwned = ownedPlayers.includes(i);
-      card.className = "item-card" + (isSelected ? " selected" : "");
+      card.className = "item-card";
 
       const pc = document.createElement("canvas");
       pc.width = 64; pc.height = 64; pc.className = "portrait-badge";
@@ -488,10 +479,8 @@ function renderShop() {
 
       const btn = document.createElement("button");
       if (isSelected) {
-        btn.className = "locked-btn";
         btn.textContent = "مختار ✓";
       } else if (isOwned) {
-        btn.className = "eq-btn";
         btn.textContent = "اختيار";
         btn.onclick = () => {
           $("pl").value = i;
@@ -499,7 +488,6 @@ function renderShop() {
           refreshSelectors(); renderShop(); info();
         };
       } else {
-        btn.className = "buy-btn";
         btn.textContent = `شراء (${p.price} 🪙)`;
         btn.onclick = () => {
           if (coins >= p.price) {
@@ -522,7 +510,7 @@ function renderShop() {
       const card = document.createElement("div");
       const isSelected = +$("team").value === i;
       const isOwned = ownedTeams.includes(i);
-      card.className = "item-card" + (isSelected ? " selected" : "");
+      card.className = "item-card";
       const ic = document.createElement("canvas");
       ic.width = 64; ic.height = 64; ic.className = "crest-badge";
       drawTeamCrest(ic.getContext("2d"), i, 64);
@@ -537,10 +525,8 @@ function renderShop() {
 
       const btn = document.createElement("button");
       if (isSelected) {
-        btn.className = "locked-btn";
         btn.textContent = "مختار ✓";
       } else if (isOwned) {
-        btn.className = "eq-btn";
         btn.textContent = "اختيار";
         btn.onclick = () => {
           $("team").value = i;
@@ -548,7 +534,6 @@ function renderShop() {
           refreshSelectors(); renderShop(); info();
         };
       } else {
-        btn.className = "buy-btn";
         btn.textContent = `فتح (${t.price} 🪙)`;
         btn.onclick = () => {
           if (coins >= t.price) {
@@ -571,7 +556,7 @@ function renderShop() {
       const card = document.createElement("div");
       const isSelected = skin === i;
       const isOwned = owned.includes(i);
-      card.className = "item-card" + (isSelected ? " selected" : "");
+      card.className = "item-card";
 
       const preview = document.createElement("canvas");
       preview.width = 56; preview.height = 56;
@@ -584,14 +569,11 @@ function renderShop() {
 
       const btn = document.createElement("button");
       if (isSelected) {
-        btn.className = "locked-btn";
         btn.textContent = "مفعّلة ✓";
       } else if (isOwned) {
-        btn.className = "eq-btn";
         btn.textContent = "تفعيل";
         btn.onclick = () => { skin = i; keep(); renderShop(); info(); };
       } else {
-        btn.className = "buy-btn";
         btn.textContent = `شراء (${b.price} 🪙)`;
         btn.onclick = () => {
           if (coins >= b.price) {
@@ -1112,4 +1094,25 @@ function frame(now) {
     ball.t += dt / speed;
 
     const cross = 100 / (390 - ball.y);
-    const [at] = ballPosAt(bal
+    const [at] = ballPosAt(ball, cross);
+    if (ball.mode !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
+      blocked = true; ball.t = cross; finishShot();
+    } else if (ball.t >= 1) { ball.t = 1; finishShot(); }
+  }
+
+  scene(now);
+  g.strokeStyle = "#ffffff55"; g.lineWidth = 1;
+  for (let x = 20; x <= 380; x += 20) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 220); g.stroke(); }
+  for (let y = 60; y <= 220; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(380, y); g.stroke(); }
+  g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
+  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+
+  if (!duel && !cpu) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
+
+  player(keeper, 212, !cpu && !cup && level % 10 === 0 ? "#7b2fbe" : "#ffd84d", half, ball ? dive : 0, 0, "#111");
+  if (!ball) { dot(keeper - half, 166, 6, "#fff"); dot(keeper + half, 166, 6, "#fff"); }
+
+  wallX.forEach(w => player(w, 322, "#c93434", 16, 0, 0, "#111"));
+
+  const tm = teams[+$("team").value] || teams[0];
+  const plObj = 
