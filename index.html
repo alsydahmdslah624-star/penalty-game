@@ -95,7 +95,7 @@ const g = $("c").getContext("2d");
 g.scale(3, 3);
 
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
-let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [];
+let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [], siuAnim = null;
 
 try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
 const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
@@ -140,6 +140,7 @@ const teams = [
 ];
 
 const players = [
+  {name: "Cristiano Ronaldo", num: 7, time: 0.35, reach: 8, block: 22, mode: 0, skill: "Fire Shot (Pierces Wall)", isRonaldo: true},
   {name: "Liam Vance", num: 10, time: 0.38, reach: 8, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)"},
   {name: "Noah Sterling", num: 7, time: 0.50, reach: 2, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"},
   {name: "Lucas Thorne", num: 11, time: 0.50, reach: 8, block: 17, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
@@ -496,9 +497,11 @@ function cheer() {
   src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
   src.connect(f).connect(v).connect(audio.destination); src.start();
 }
-// هتاف "سووووو" بأسلوب صوتي حماسي عند دخول الجون (مع إمكانية وضع ملف صوت حقيقي في SIUU_AUDIO_URL)
+// احتفال "سووو" الخاص بكريستيانو رونالدو فقط
 const SIUU_AUDIO_URL = "";
 function siuuu() {
+  if (!me().isRonaldo) return;
+  siuAnim = { t: 0, dur: 1.35 };
   if (SIUU_AUDIO_URL) {
     try { const a = new Audio(SIUU_AUDIO_URL); a.volume = 0.9; a.play().catch(() => {}); return; } catch (e) {}
   }
@@ -506,7 +509,6 @@ function siuuu() {
   const now = audio.currentTime;
   const dur = 1.25;
 
-  // نغمة رئيسية صاعدة ثم ممتدة بهتاف "SIIIIIIIIUUUUUU"
   const osc1 = audio.createOscillator();
   const osc2 = audio.createOscillator();
   const sub = audio.createOscillator();
@@ -517,7 +519,6 @@ function siuuu() {
   osc2.type = "triangle";
   sub.type = "sine";
 
-  // "Siii" يبدأ حاد ويرتفع بسرعة ثم يثبت ويهبط في نهاية "uuuu"
   osc1.frequency.setValueAtTime(310, now);
   osc1.frequency.exponentialRampToValueAtTime(540, now + 0.22);
   osc1.frequency.linearRampToValueAtTime(510, now + 0.85);
@@ -557,19 +558,34 @@ const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad,
 const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const shadow = (x, y, w) => { g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x, y, w, w / 4, 0, 0, 7); g.fill(); };
 
-function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "") {
+function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "", jumpY = 0, spinX = 1, pose = "normal") {
   g.save();
   g.translate(x, y);
+  shadow(0, 0, 18 * Math.max(0.65, 1 - jumpY * 0.006));
+  g.translate(0, -jumpY);
+  g.scale(spinX, 1);
   g.rotate(tilt);
-  shadow(0, 0, 18);
-  line(-5, -26, -9, -2, "#e0ac7e", 6);
-  line(5, -26, 9 + kick * 12, -2 - kick * 10, "#e0ac7e", 6);
-  line(-9, -12, -9, -2, shirt, 6);
-  line(9 + kick * 6, -12 - kick * 5, 9 + kick * 12, -2 - kick * 10, shirt, 6);
-  g.fillStyle = "#151515"; g.fillRect(-15, -3, 10, 5); g.fillRect(5 + kick * 12, -3 - kick * 10, 10, 5);
-  g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
-  line(-11, -52, -arm, -46 - Math.abs(tilt) * 14, shirt, 7);
-  line(11, -52, arm, -46 - Math.abs(tilt) * 14, shirt, 7);
+
+  if (pose === "siu") {
+    line(-5, -26, -15, -2, "#e0ac7e", 6);
+    line(5, -26, 12, -2, "#e0ac7e", 6);
+    line(-9, -12, -15, -2, shirt, 6);
+    line(9, -12, 12, -2, shirt, 6);
+    g.fillStyle = "#151515"; g.fillRect(-20, -3, 10, 5); g.fillRect(7, -3, 10, 5);
+    g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
+    line(-11, -52, -28, -44, shirt, 7);
+    line(11, -52, 28, -44, shirt, 7);
+  } else {
+    line(-5, -26, -9, -2, "#e0ac7e", 6);
+    line(5, -26, 9 + kick * 12, -2 - kick * 10, "#e0ac7e", 6);
+    line(-9, -12, -9, -2, shirt, 6);
+    line(9 + kick * 6, -12 - kick * 5, 9 + kick * 12, -2 - kick * 10, shirt, 6);
+    g.fillStyle = "#151515"; g.fillRect(-15, -3, 10, 5); g.fillRect(5 + kick * 12, -3 - kick * 10, 10, 5);
+    g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
+    line(-11, -52, -arm, -46 - Math.abs(tilt) * 14, shirt, 7);
+    line(11, -52, arm, -46 - Math.abs(tilt) * 14, shirt, 7);
+  }
+
   g.fillStyle = shirt; g.fillRect(-12, -58, 24, 26);
   if (jerseyNum) {
     g.fillStyle = shirt.toLowerCase() === "#ffffff" || shirt.toLowerCase() === "#f8f9fa" || shirt.toLowerCase() === "#ffd700" ? "#111" : "#fff";
@@ -749,7 +765,7 @@ function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!audio && AC) audio = new AC();
   $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
-  skillReady = true; skillActive = false; dive = 0; runup = null;
+  skillReady = true; skillActive = false; dive = 0; runup = null; siuAnim = null;
   wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
   updateSkillBtn(); whistle();
   const el = document.documentElement;
@@ -854,7 +870,6 @@ $("c").onpointerup = e => {
   }
   updateSkillBtn();
 
-  // الريح بتأثر تدريجياً كإزاحة جانبية طبيعية في الهواء بدل القفز المفاجئ
   const windPush = wind * 1.4;
   runup = {
     t: 0,
@@ -875,13 +890,14 @@ function finishShot() {
   shots++;
   const hitPost = (Math.abs(x - 24) < 7 || Math.abs(x - 376) < 7 || Math.abs(y - 64) < 7) && x >= 18 && x <= 382 && y >= 58;
   const reach = mode === 1 ? -4 : me().reach;
+  const isR = !!me().isRonaldo;
 
   if (blocked) $("msg").textContent = "المدافع قطعها! 🧱";
   else if (hitPost) { $("msg").textContent = "في العارضة! 💥"; tone(220, 0.35, "square"); }
   else if (x < 28 || x > 372 || y < 68) $("msg").textContent = "برّه المرمى!";
   else if (Math.abs(x - keeper) < h + reach) $("msg").textContent = "الحارس صدها 🧤";
   else {
-    $("msg").textContent = "سوووووو! جووووول! 🎉";
+    $("msg").textContent = isR ? "سوووووو! جووووول! 🎉" : "جوووول! 🎉";
     cheer();
     siuuu();
     if (duel) duel.score[duel.turn]++;
@@ -889,7 +905,7 @@ function finishShot() {
     else {
       goals++; total++; coins += 10;
       if (!duel && !cpu && Math.hypot(x - target, y - 95) < 24) {
-        coins += 30; $("msg").textContent = "سوووووو! في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
+        coins += 30; $("msg").textContent = (isR ? "سوووووو! " : "") + "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
       }
       if (++daily.n === 10) { coins += 50; $("msg").textContent += " | خلصت مهمة اليوم +50"; }
       try { localStorage.setItem("daily", JSON.stringify(daily)); } catch (e) {}
@@ -901,9 +917,10 @@ function finishShot() {
 
   hud(); save();
   wait = true;
+  const waitMs = (isR && siuAnim) ? 1350 : 950;
   setTimeout(() => {
     const need = diff().need;
-    dive = 0;
+    dive = 0; siuAnim = null;
     if (cpu) {
       cpu.n++; cpu.turn = 1; cpu.gkX = 200; keeper = 200;
       cpu.shot = newShot();
@@ -937,7 +954,7 @@ function finishShot() {
     wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
     ball = null; wait = false; hud(); save(); updateSkillBtn();
     if (!cpu) whistle();
-  }, 950);
+  }, waitMs);
 }
 
 function goalie(dt, now, obj, targetX, isCpuTurn) {
@@ -949,11 +966,11 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
       const ok = Math.abs(sh.x - keeper) < 42;
       if (ok) {
         if (isCpuTurn) cheer(); else { obj.saves++; coins += 10; keep(); }
-      } else if (isCpuTurn) { obj.score[1]++; siuuu(); }
+      } else if (isCpuTurn) obj.score[1]++;
       tone(ok ? 700 : 150, 0.3);
 
       if (isCpuTurn) {
-        $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "سوووووو! الكمبيوتر سجل! ⚽";
+        $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "الكمبيوتر سجل! ⚽";
         hud(); wait = true;
         setTimeout(() => {
           dive = 0; obj.n++; obj.turn = 0; wait = false;
@@ -971,8 +988,7 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
         }, 950);
       } else {
         obj.n++;
-        if (!ok) siuuu();
-        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "سوووووو! دخلت الجون!";
+        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
         if (obj.n < 5) { setTimeout(() => { dive = 0; obj.shot = newShot(); whistle(); }, 400); }
         hud();
       }
@@ -1012,6 +1028,10 @@ function frame(now) {
     }
   }
 
+  if (siuAnim) {
+    siuAnim.t = Math.min(1, siuAnim.t + dt / siuAnim.dur);
+  }
+
   if (!ball) {
     keeper += dir * patrol * dt;
     if (keeper > 372 - half) dir = -1;
@@ -1047,10 +1067,37 @@ function frame(now) {
   const tm = teams[+$("team").value] || teams[0];
   const plObj = me();
   const rt = runup ? runup.t : 0;
-  const px = runup ? 132 + rt * 32 : ball ? 164 : 158;
-  const py = runup ? 446 - rt * 22 : ball ? 424 : 428;
+  let px = runup ? 132 + rt * 32 : ball ? 164 : 158;
+  let py = runup ? 446 - rt * 22 : ball ? 424 : 428;
+  let jumpY = 0, spinX = 1, pTilt = 0, pose = "normal";
   const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
-  player(px, py, tm.c1, 18, kick ? -0.12 : 0, kick, tm.c2 || "#111", plObj.num);
+
+  if (plObj.isRonaldo && siuAnim) {
+    const p = siuAnim.t;
+    if (p < 0.25) {
+      const k = p / 0.25;
+      px = 164 + k * 24;
+      py = 424 - k * 8;
+      pTilt = -0.14;
+    } else if (p < 0.72) {
+      const k = (p - 0.25) / 0.47;
+      px = 188 + k * 12;
+      py = 416;
+      jumpY = Math.sin(Math.PI * k) * 34;
+      spinX = Math.max(0.18, Math.abs(Math.cos(Math.PI * k)));
+      pTilt = -0.12 * Math.sin(Math.PI * k);
+    } else {
+      px = 200;
+      py = 416;
+      jumpY = 0;
+      spinX = 1;
+      pose = "siu";
+    }
+  } else {
+    pTilt = kick ? -0.12 : 0;
+  }
+
+  player(px, py, tm.c1, 18, pTilt, kick, tm.c2 || "#111", plObj.num, jumpY, spinX, pose);
 
   const label = $("name").value.trim() || plObj.name;
   g.fillStyle = "#fff"; g.font = "bold 12px Tahoma"; g.textAlign = "center";
