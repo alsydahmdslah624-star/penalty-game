@@ -1230,7 +1230,7 @@ finishShot = () => {
       
       const res = await fetch(url);
       const data = res.ok ? await res.json() : null;
-      const p = data || { played: 0, goals: 0, losses: 0, best: 0, seconds: 0 };
+      const p = data || { name: 0, played: 0, goals: 0, losses: 0, seconds: 0 };
       
       p.name = playerName;
       p.played = (p.played || 0) + 1;
