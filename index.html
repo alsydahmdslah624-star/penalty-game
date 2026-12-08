@@ -6,62 +6,216 @@
 <title>ضربات الجزاء</title>
 <style>
 *{box-sizing:border-box;margin:0}
-body{font-family:Tahoma,sans-serif;background:#0d3b27;color:#fff;text-align:center;padding:12px}
-h1{font-size:1.6rem}
-#hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;max-width:400px;margin:10px auto;font-weight:bold;color:#ffd84d}
-canvas{width:100%;max-width:400px;border-radius:12px;touch-action:manipulation;cursor:crosshair}
-#msg{min-height:2em;margin:8px;font-size:1.2rem}
-select{padding:6px;max-width:100%}
-#play{font-size:1.3rem;background:#ffd84d;font-weight:bold;margin-top:8px}
-button{padding:8px 16px;border:0;border-radius:8px;cursor:pointer}
-body{background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;min-height:100vh}
-h1{font-size:2rem;color:#ffd84d;text-shadow:0 3px 0 #0007;margin-bottom:10px}
-#home{max-width:420px;margin:auto;padding:20px;background:#0006;border:2px solid #fff3;border-radius:20px}
-button,select{border-radius:99px;font:bold 1rem Tahoma,sans-serif}
-button{box-shadow:0 4px 0 #0006;margin:3px}
+body{font-family:Tahoma,sans-serif;background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;color:#fff;text-align:center;padding:6px;min-height:100vh}
+h1{font-size:2rem;color:#ffd84d;text-shadow:0 3px 0 #0007;margin:6px 0 10px}
+body:has(#game:not([hidden])) h1{display:none}
+#home,#shopModal{max-width:440px;margin:auto;padding:16px;background:#0007;border:2px solid #fff3;border-radius:20px;backdrop-filter:blur(6px)}
+#hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;max-width:600px;margin:6px auto;font-weight:bold;color:#ffd84d}
+canvas{display:block;margin:auto;width:min(100%, calc((100vh - 205px) * 400 / 460));width:min(100%, calc((100dvh - 205px) * 400 / 460));border-radius:12px;touch-action:none;cursor:crosshair;border:3px solid #fff5;box-shadow:0 10px 30px #0008}
+#msg{min-height:1.6em;margin:4px;font-size:1.15rem;font-weight:bold}
+select,input{padding:6px 12px;max-width:100%;border-radius:99px;border:0;font:bold 0.92rem Tahoma,sans-serif;text-align:center}
+button{padding:8px 13px;border:0;border-radius:99px;cursor:pointer;font:bold 0.92rem Tahoma,sans-serif;box-shadow:0 4px 0 #0006;margin:3px;transition:transform .08s}
 button:active{transform:translateY(3px);box-shadow:none}
-#bg .on{background:#ffd84d}
-canvas{touch-action:none;border:3px solid #fff5;box-shadow:0 10px 30px #0008}
+#play{font-size:1.2rem;background:#ffd84d;color:#111;margin-top:6px;padding:10px 22px}
+#openShop{background:#00c853;color:#fff}
+#skillBtn{background:#ff5722;color:#fff}
+#skillBtn.on{background:#ffd84d;color:#000;box-shadow:0 0 14px #ffd84d}
+#skillBtn:disabled{opacity:.45;cursor:not-allowed}
+#bg .on{background:#ffd84d;color:#111}
+#board{font-size:0.85rem;color:#cfe6ff;margin-top:6px;background:#0004;padding:6px;border-radius:12px}
+.pick-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.crest-badge{width:34px;height:34px;border-radius:10px;border:2px solid #fff5;background:#0005;vertical-align:middle}
+.tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+.tabs button.active{background:#ffd84d;color:#111}
+.shop-list{max-height:310px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
+.item-card{background:#ffffff12;border:1px solid #fff2;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.item-card.selected{border-color:#ffd84d;background:#ffd84d22}
+.item-name{font-size:0.85rem;font-weight:bold}
+.item-sub{font-size:0.75rem;color:#cfe6ff}
+.buy-btn{background:#ffd84d;color:#111;padding:5px 10px;font-size:0.8rem}
+.eq-btn{background:#29b6f6;color:#fff;padding:5px 10px;font-size:0.8rem}
+.locked-btn{background:#555;color:#ddd;padding:5px 10px;font-size:0.8rem}
 </style>
 </head>
 <body>
 <h1>⚽ ضربات الجزاء</h1>
+
 <div id="home">
-<p id="info"></p><br>
-<p>الفريق: <select id="team"></select> اللاعب: <select id="pl"></select></p><br>
-<div id="bg"><button data-w="day">☀️ صبح</button> <button data-w="night">🌙 بليل</button> <button data-w="rain">🌧️ ممطر</button></div><br>
-<button id="play">▶️ ابدأ اللعب</button>
-<button id="two">👥 لعب لاتنين</button>
-<button id="gkb">🧤 العب حارس</button>
-<button id="cupb">🏆 البطولة</button>
-<p><br><input id="name" maxlength="10" placeholder="اكتب اسمك"></p><p id="daily"></p>
-<p><br>الكورة: <select id="skin"></select></p><br>
-<button id="reset">🔄 عيد المستويات من الأول</button>
+  <p id="info"></p><br>
+  <div class="pick-row">
+    <span>الفرقة / المنتخب:</span>
+    <canvas id="teamBadge" class="crest-badge" width="68" height="68"></canvas>
+    <select id="team"></select>
+  </div>
+  <div class="pick-row">
+    <span>اللاعب:</span>
+    <select id="pl"></select>
+  </div>
+  <div id="bg" style="margin-top:8px">
+    <button data-w="day" class="on">☀️ صبح</button>
+    <button data-w="night">🌙 بليل</button>
+    <button data-w="rain">🌧️ ممطر</button>
+  </div><br>
+  <button id="play">▶️ ابدأ المستويات</button>
+  <button id="openShop">🛒 المتجر</button><br>
+  <button id="cpub">🤖 ضد الكمبيوتر</button>
+  <button id="two">👥 لعب لاتنين</button>
+  <button id="gkb">🧤 العب حارس</button>
+  <button id="cupb">🏆 البطولة</button>
+  <p><br><input id="name" maxlength="10" placeholder="اكتب اسمك"></p>
+  <p id="daily" style="margin-top:6px;font-size:.9rem;color:#ffd84d"></p>
+  <div id="board"></div><br>
+  <button id="reset">🔄 عيد المستويات من الأول</button>
 </div>
+
+<div id="shopModal" hidden>
+  <h2 style="color:#ffd84d;margin-bottom:6px">🛒 المتجر</h2>
+  <p id="shopCoins" style="margin-bottom:8px;font-weight:bold;color:#ffd84d"></p>
+  <div class="tabs">
+    <button id="tabTeams" class="active">🛡️ فرق ومنتخبات</button>
+    <button id="tabBalls">⚽ الكور</button>
+  </div>
+  <div id="shopGrid" class="shop-list"></div><br>
+  <button id="closeShop" style="background:#ef5350;color:#fff">⬅️ رجوع للرئيسية</button>
+</div>
+
 <div id="game" hidden>
-<button id="back">🏠 الرئيسية</button>
-<div id="hud"><span id="lv"></span><span id="goals"></span><span id="shots"></span><span id="total"></span></div>
-<canvas id="c" width="400" height="460"></canvas>
-<p id="msg">دوس في المرمى، أو اسحب بقوس عشان تلف الكورة</p>
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+    <button id="back">🏠 الرئيسية</button>
+    <button id="skillBtn">⚡ مهارة خاصة</button>
+  </div>
+  <div id="hud"><span id="lv"></span><span id="goals"></span><span id="shots"></span><span id="total"></span></div>
+  <canvas id="c" width="1200" height="1380"></canvas>
+  <p id="msg">دوس في المرمى، أو اسحب بقوس عشان تلف الكورة</p>
 </div>
+
 <script>
 const $ = id => document.getElementById(id);
 const g = $("c").getContext("2d");
+g.scale(3, 3);
+
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
+let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [];
+
 try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
 const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
 
-// عدّل الأسامي والألوان براحتك
-const teams = [["الأهلي", "#d0101c"], ["الزمالك", "#ffffff"], ["ريال مدريد", "#f4f4f4"], ["برشلونة", "#7a1546"], ["ليفربول", "#c8102e"], ["مانشستر سيتي", "#6cabdd"]];
-const players = [
-  {name: "كريم الصاروخ (شوطة أسرع)", time: 0.38, reach: 8, block: 24},
-  {name: "ياسين القناص (صعب يتصد)", time: 0.5, reach: 2, block: 24},
-  {name: "عمر الحريف (يعدي من المدافعين)", time: 0.5, reach: 8, block: 17}
+// فرق وأندية + منتخبات كتير (الاسم، اللون الأساسي، اللون الثانوي، السعر، النوع)
+const teams = [
+  {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club"},
+  {name: "الزمالك", c1: "#ffffff", c2: "#d0101c", price: 0, kind: "club"},
+  {name: "ريال مدريد", c1: "#f4f4f4", c2: "#5b2c83", price: 60, kind: "club"},
+  {name: "برشلونة", c1: "#7a1546", c2: "#1d4ed8", price: 60, kind: "club"},
+  {name: "ليفربول", c1: "#c8102e", c2: "#00b2a9", price: 80, kind: "club"},
+  {name: "مانشستر سيتي", c1: "#6cabdd", c2: "#1c2c5b", price: 80, kind: "club"},
+  {name: "بايرن ميونخ", c1: "#dc052d", c2: "#0066b2", price: 100, kind: "club"},
+  {name: "منتخب مصر 🇪🇬", c1: "#c8102e", c2: "#111111", price: 50, kind: "nt"},
+  {name: "منتخب الأرجنتين 🇦🇷", c1: "#75aadb", c2: "#ffffff", price: 100, kind: "nt"},
+  {name: "منتخب البرازيل 🇧🇷", c1: "#ffdf00", c2: "#009c3b", price: 120, kind: "nt"},
+  {name: "منتخب فرنسا 🇫🇷", c1: "#1d3b8b", c2: "#ffffff", price: 120, kind: "nt"},
+  {name: "منتخب المغرب 🇲🇦", c1: "#c1272d", c2: "#006233", price: 90, kind: "nt"},
+  {name: "منتخب إسبانيا 🇪🇸", c1: "#aa151b", c2: "#f1bf00", price: 120, kind: "nt"},
+  {name: "منتخب ألمانيا 🇩🇪", c1: "#ffffff", c2: "#111111", price: 110, kind: "nt"},
+  {name: "منتخب إنجلترا 🏴󠁧󠁢󠁥󠁮󠁧󠁿", c1: "#ffffff", c2: "#cf081f", price: 110, kind: "nt"},
+  {name: "منتخب البرتغال 🇵🇹", c1: "#006600", c2: "#ff0000", price: 130, kind: "nt"},
+  {name: "منتخب إيطاليا 🇮🇹", c1: "#0066b2", c2: "#ffffff", price: 110, kind: "nt"}
 ];
-teams.forEach((t, i) => $("team").add(new Option(t[0], i)));
+
+const players = [
+  {name: "كريم الصاروخ (شوطة نارية)", time: 0.38, reach: 8, block: 24, skill: "🔥 شوطة نارية (تخترق الدفاع)"},
+  {name: "ياسين القناص (R2 لولبية)", time: 0.5, reach: 2, block: 24, skill: "🌀 R2 لولبية (تخدع الحارس)"},
+  {name: "عمر الحريف (تبطيء الوقت)", time: 0.5, reach: 8, block: 17, skill: "⏳ تبطيء الحارس والمدافعين"}
+];
+
 players.forEach((p, i) => $("pl").add(new Option(p.name, i)));
-try { $("team").value = localStorage.getItem("team") || 0; $("pl").value = localStorage.getItem("pl") || 0; } catch (e) {}
-["team", "pl"].forEach(id => $(id).onchange = () => { try { localStorage.setItem(id, $(id).value); } catch (e) {} });
+
+let coins = 0, owned = [0], skin = 0, ownedTeams = [0, 1], wind = 0, bestCpu = 0, shopTab = "teams";
+try {
+  const w = JSON.parse(localStorage.getItem("shop"));
+  if (w) {
+    coins = w.coins ?? 0;
+    owned = w.owned ?? [0];
+    skin = w.skin ?? 0;
+    ownedTeams = w.ownedTeams ?? [0, 1];
+    bestCpu = w.bestCpu ?? 0;
+  }
+} catch (e) {}
+
+const balls = [
+  {name: "بيضا كلاسيك", c: "#fff", price: 0, type: "classic"},
+  {name: "دهبية", c: "#ffd84d", price: 100, type: "gold"},
+  {name: "كورة نارية حقيقية", c: "#ff5722", price: 200, type: "realFire"},
+  {name: "كورة المجرّة", c: "#7c4dff", price: 300, type: "galaxy"}
+];
+
+const keep = () => {
+  try { localStorage.setItem("shop", JSON.stringify({coins, owned, skin, ownedTeams, bestCpu})); } catch (e) {}
+};
+
+// رسم شعار/صورة مصغرة لأي فرقة أو منتخب على كانفاس صغير
+function drawTeamCrest(ctx, idx, size = 68) {
+  const t = teams[idx];
+  ctx.clearRect(0, 0, size, size);
+  const cx = size / 2, cy = size / 2, r = size * 0.4;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = t.c1;
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = t.c2;
+  if (t.kind === "nt") {
+    ctx.fillRect(0, cy - r * 0.25, size, r * 0.5);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(0, size);
+    ctx.lineTo(size, 0);
+    ctx.lineTo(size, size);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // نجمة أو رمز في المنتصف
+  ctx.fillStyle = t.c1 === "#ffffff" || t.c1 === "#f4f4f4" ? "#111" : "#fff";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#ffd84d";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function refreshTeamSelect() {
+  const cur = +$("team").value || 0;
+  $("team").length = 0;
+  teams.forEach((t, i) => {
+    const unlocked = ownedTeams.includes(i);
+    $("team").add(new Option(unlocked ? t.name : `${t.name} 🔒 (${t.price})`, i));
+  });
+  $("team").value = ownedTeams.includes(cur) ? cur : 0;
+  drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
+}
+
+try {
+  $("pl").value = localStorage.getItem("pl") || 0;
+  const savedTeam = +(localStorage.getItem("team") || 0);
+  refreshTeamSelect();
+  if (ownedTeams.includes(savedTeam)) $("team").value = savedTeam;
+  drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
+} catch (e) { refreshTeamSelect(); }
+
+$("team").onchange = () => {
+  const idx = +$("team").value;
+  if (!ownedTeams.includes(idx)) {
+    $("team").value = ownedTeams[0];
+    $("msg").textContent = "افتح الفرقة الأول من المتجر!";
+  }
+  drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
+  try { localStorage.setItem("team", $("team").value); } catch (e) {}
+};
+$("pl").onchange = () => { try { localStorage.setItem("pl", $("pl").value); } catch (e) {} };
 const me = () => players[$("pl").value];
 
 let weather = "day";
@@ -70,27 +224,255 @@ document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#bg button").forEach(o => o.classList.toggle("on", o === b));
 });
 
+// المتجر
+function renderShop() {
+  $("shopCoins").textContent = `رصيدك الحالي: ${coins} 🪙`;
+  $("tabTeams").classList.toggle("active", shopTab === "teams");
+  $("tabBalls").classList.toggle("active", shopTab === "balls");
+  const grid = $("shopGrid");
+  grid.innerHTML = "";
+
+  if (shopTab === "teams") {
+    teams.forEach((t, i) => {
+      const card = document.createElement("div");
+      const isSelected = +$("team").value === i;
+      const isOwned = ownedTeams.includes(i);
+      card.className = "item-card" + (isSelected ? " selected" : "");
+      const ic = document.createElement("canvas");
+      ic.width = 56; ic.height = 56; ic.className = "crest-badge";
+      drawTeamCrest(ic.getContext("2d"), i, 56);
+
+      const nm = document.createElement("div");
+      nm.className = "item-name";
+      nm.textContent = t.name;
+
+      const sub = document.createElement("div");
+      sub.className = "item-sub";
+      sub.textContent = t.kind === "nt" ? "منتخب وطني" : "نادي";
+
+      const btn = document.createElement("button");
+      if (isSelected) {
+        btn.className = "locked-btn";
+        btn.textContent = "مختار ✓";
+      } else if (isOwned) {
+        btn.className = "eq-btn";
+        btn.textContent = "اختيار";
+        btn.onclick = () => {
+          refreshTeamSelect();
+          $("team").value = i;
+          drawTeamCrest($("teamBadge").getContext("2d"), i);
+          try { localStorage.setItem("team", i); } catch (e) {}
+          renderShop(); info();
+        };
+      } else {
+        btn.className = "buy-btn";
+        btn.textContent = `فتح (${t.price} 🪙)`;
+        btn.onclick = () => {
+          if (coins >= t.price) {
+            coins -= t.price; ownedTeams.push(i);
+            $("team").value = i;
+            refreshTeamSelect(); $("team").value = i;
+            drawTeamCrest($("teamBadge").getContext("2d"), i);
+            try { localStorage.setItem("team", i); } catch (e) {}
+            keep(); tone(660, 0.2); renderShop(); info();
+          } else {
+            tone(180, 0.2, "sawtooth");
+            btn.textContent = "كوينز غير كافية";
+            setTimeout(() => renderShop(), 800);
+          }
+        };
+      }
+      card.append(ic, nm, sub, btn);
+      grid.appendChild(card);
+    });
+  } else {
+    balls.forEach((b, i) => {
+      const card = document.createElement("div");
+      const isSelected = skin === i;
+      const isOwned = owned.includes(i);
+      card.className = "item-card" + (isSelected ? " selected" : "");
+
+      const preview = document.createElement("canvas");
+      preview.width = 56; preview.height = 56;
+      const pctx = preview.getContext("2d");
+      drawBallOnCtx(pctx, 28, 28, 17, 0.4, b.type === "realFire", i);
+
+      const nm = document.createElement("div");
+      nm.className = "item-name";
+      nm.textContent = b.name;
+
+      const btn = document.createElement("button");
+      if (isSelected) {
+        btn.className = "locked-btn";
+        btn.textContent = "مفعّلة ✓";
+      } else if (isOwned) {
+        btn.className = "eq-btn";
+        btn.textContent = "تفعيل";
+        btn.onclick = () => { skin = i; keep(); renderShop(); info(); };
+      } else {
+        btn.className = "buy-btn";
+        btn.textContent = `شراء (${b.price} 🪙)`;
+        btn.onclick = () => {
+          if (coins >= b.price) {
+            coins -= b.price; owned.push(i); skin = i;
+            keep(); tone(660, 0.2); renderShop(); info();
+          } else {
+            tone(180, 0.2, "sawtooth");
+            btn.textContent = "كوينز غير كافية";
+            setTimeout(() => renderShop(), 800);
+          }
+        };
+      }
+      card.append(preview, nm, btn);
+      grid.appendChild(card);
+    });
+  }
+}
+
+$("openShop").onclick = () => { $("home").hidden = true; $("shopModal").hidden = false; renderShop(); };
+$("closeShop").onclick = () => { $("shopModal").hidden = true; $("home").hidden = false; info(); };
+$("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
+$("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
+
+// الصوتيات المطورة
+let audio, stars = {};
+try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
+function tone(freq, len, type = "sine", delay = 0, vol = 0.15) {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (type === "whistle") {
+    o.type = "sine";
+    o.frequency.setValueAtTime(2800, t);
+    o.frequency.linearRampToValueAtTime(3100, t + 0.08);
+    o.frequency.linearRampToValueAtTime(2750, t + len);
+  }
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
+}
+function cheer() {
+  if (!audio) return;
+  const buf = audio.createBuffer(1, audio.sampleRate * 0.9, audio.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+  src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
+  src.connect(f).connect(v).connect(audio.destination); src.start();
+}
+const whistle = () => tone(2800, 0.28, "whistle", 0, 0.12);
+
+// أدوات الرسم
 const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
 const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const shadow = (x, y, w) => { g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x, y, w, w / 4, 0, 0, 7); g.fill(); };
-// لاعب بجسم كامل، y هي مكان رجله
-function player(x, y, shirt, arm) {
-  shadow(x, y, 18);
-  line(x - 5, y - 26, x - 9, y - 2, "#e0ac7e", 6); line(x + 5, y - 26, x + 9, y - 2, "#e0ac7e", 6);
-  line(x - 9, y - 12, x - 9, y - 2, shirt, 6); line(x + 9, y - 12, x + 9, y - 2, shirt, 6);
-  g.fillStyle = "#151515"; g.fillRect(x - 15, y - 3, 10, 5); g.fillRect(x + 5, y - 3, 10, 5);
-  g.fillRect(x - 11, y - 34, 22, 12);
-  line(x - 11, y - 52, x - arm, y - 46, shirt, 7); line(x + 11, y - 52, x + arm, y - 46, shirt, 7);
-  g.fillStyle = shirt; g.fillRect(x - 12, y - 58, 24, 26);
-  dot(x, y - 67, 9, "#e0ac7e"); dot(x, y - 71, 7, "#2a1a10");
-}
-function drawBall(x, y, rad, spin) {
-  dot(x, y, rad, balls[skin][1]); dot(x, y, rad * 0.35, "#111");
-  for (let i = 0; i < 5; i++) { const a = spin + i * 1.257; dot(x + Math.cos(a) * rad * 0.75, y + Math.sin(a) * rad * 0.75, rad * 0.2, "#111"); }
-  g.strokeStyle = "#333"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, rad, 0, 7); g.stroke();
+
+function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515") {
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  shadow(0, 0, 18);
+  line(-5, -26, -9, -2, "#e0ac7e", 6);
+  line(5, -26, 9 + kick * 12, -2 - kick * 10, "#e0ac7e", 6);
+  line(-9, -12, -9, -2, shirt, 6);
+  line(9 + kick * 6, -12 - kick * 5, 9 + kick * 12, -2 - kick * 10, shirt, 6);
+  g.fillStyle = "#151515"; g.fillRect(-15, -3, 10, 5); g.fillRect(5 + kick * 12, -3 - kick * 10, 10, 5);
+  g.fillStyle = accent; g.fillRect(-11, -34, 22, 12);
+  line(-11, -52, -arm, -46 - Math.abs(tilt) * 14, shirt, 7);
+  line(11, -52, arm, -46 - Math.abs(tilt) * 14, shirt, 7);
+  g.fillStyle = shirt; g.fillRect(-12, -58, 24, 26);
+  // شريط/شعار صغير على التيشيرت
+  g.fillStyle = accent; g.fillRect(-5, -52, 10, 5);
+  dot(0, -67, 9, "#e0ac7e"); dot(0, -71, 7, "#2a1a10");
+  g.restore();
 }
 
-// السما والجمهور والنجيلة
+// رسم الكورة (بما فيها الكورة النارية الحقيقية بلهب وشرارات)
+function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
+  const b = balls[skinIdx] || balls[0];
+  if (isFire || b.type === "realFire") {
+    // ذيل لهب وشرارات
+    for (let i = 0; i < 6; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = rad * (0.6 + Math.random() * 1.3);
+      sparks.push({
+        x: x + Math.cos(ang) * rad * 0.5,
+        y: y + Math.sin(ang) * rad * 0.5 + 3,
+        vx: (Math.random() - 0.5) * 45,
+        vy: 20 + Math.random() * 55,
+        r: 2 + Math.random() * 3.5,
+        life: 0.35 + Math.random() * 0.25,
+        c: ["#fff59d", "#ff9100", "#ff3d00"][i % 3]
+      });
+    }
+    const flame = ctx.createRadialGradient(x, y + rad * 0.2, rad * 0.2, x, y + rad * 0.4, rad * 2.1);
+    flame.addColorStop(0, "#fff59d");
+    flame.addColorStop(0.4, "#ff9100");
+    flame.addColorStop(0.75, "#dd2c00cc");
+    flame.addColorStop(1, "#ff000000");
+    ctx.fillStyle = flame;
+    ctx.beginPath(); ctx.arc(x, y + rad * 0.2, rad * 2.1, 0, Math.PI * 2); ctx.fill();
+
+    // ألسنة لهب متراقصة حول الكورة
+    ctx.save();
+    ctx.translate(x, y);
+    for (let i = 0; i < 7; i++) {
+      const a = spin * 0.6 + (i * Math.PI * 2) / 7;
+      const flick = Math.sin(performance.now() / 45 + i * 2) * rad * 0.35;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillStyle = i % 2 ? "#ff6d00" : "#ffd600";
+      ctx.beginPath();
+      ctx.moveTo(rad * 0.7, -rad * 0.35);
+      ctx.quadraticCurveTo(rad * 1.75 + flick, 0, rad * 0.7, rad * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  ctx.fillStyle = isFire ? "#ff6d00" : b.c;
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+
+  if (isFire || b.type === "realFire") {
+    // نقوش لهب داكنة/صفراء داخل الكورة النارية
+    ctx.fillStyle = "#fff176";
+    ctx.beginPath(); ctx.arc(x, y, rad * 0.35, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const a = spin + i * 1.57;
+      ctx.fillStyle = "#b71c1c";
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * rad * 0.65, y + Math.sin(a) * rad * 0.65, rad * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = b.type === "galaxy" ? "#ffd84d" : "#111";
+    ctx.beginPath(); ctx.arc(x, y, rad * 0.35, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = spin + i * 1.257;
+      ctx.fillStyle = b.type === "galaxy" ? "#00e5ff" : "#111";
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * rad * 0.75, y + Math.sin(a) * rad * 0.75, rad * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const sp = sparks[i];
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.life -= dt;
+    if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+    g.globalAlpha = Math.max(0, sp.life * 2.2);
+    dot(sp.x, sp.y, sp.r * (sp.life * 2), sp.c);
+    g.globalAlpha = 1;
+  }
+}
+
 function scene(now) {
   const sky = g.createLinearGradient(0, 0, 0, 60);
   const [top, low] = {day: ["#2f86d6", "#bfe6ff"], night: ["#02040f", "#1b2a55"], rain: ["#3d464f", "#8b96a0"]}[weather];
@@ -116,13 +498,16 @@ function scene(now) {
   line(0, 222, 400, 222, "#fff", 3);
   line(60, 222, 20, 440, "#fffa", 2); line(340, 222, 380, 440, "#fffa", 2); line(20, 440, 380, 440, "#fffa", 2);
   dot(200, 402, 4, "#fff");
-  if (weather === "night") { g.fillStyle = "#00002255"; g.fillRect(0, 44, 400, 416);
+  if (weather === "night") {
+    g.fillStyle = "#00002255"; g.fillRect(0, 44, 400, 416);
     [30, 300].forEach(x => {
       const glow = g.createRadialGradient(x, 24, 2, x, 24, 70);
       glow.addColorStop(0, "#fffd"); glow.addColorStop(1, "#fff0");
       dot(x, 24, 70, glow);
-    }); }
+    });
+  }
 }
+
 function rain(now) {
   if (weather !== "rain") return;
   g.strokeStyle = "#cfe6ffaa"; g.lineWidth = 1.5;
@@ -132,77 +517,100 @@ function rain(now) {
   }
 }
 
-// الصعوبة بتزيد مع كل ليڤل
 function diff() {
-  const d = ((cup ? [10, 25, 40][cup.round] : level) - 1) / 49;
-  return { patrol: 60 + 270 * d, chase: 40 + 180 * d, half: 24 + 16 * d + (level % 10 === 0 ? 6 : 0), need: cup ? [2, 3, 4][cup.round] : level <= 25 ? 3 : 4,
-    walls: level < 5 ? 0 : level < 18 ? 1 : level < 35 ? 2 : 3, wallSpeed: 40 + 100 * d };
+  const d = ((cup ? [10, 25, 40][cup.round] : cpu ? 22 : level) - 1) / 49;
+  return {
+    patrol: 60 + 270 * d, chase: 40 + 180 * d,
+    half: 24 + 16 * d + (!cpu && !cup && level % 10 === 0 ? 6 : 0),
+    need: cup ? [2, 3, 4][cup.round] : level <= 25 ? 3 : 4,
+    walls: cpu ? 1 : level < 5 ? 0 : level < 18 ? 1 : level < 35 ? 2 : 3,
+    wallSpeed: 40 + 100 * d
+  };
 }
-let audio, stars = {};
-try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
-function tone(freq, len, type = "sine", delay = 0) {
-  if (!audio) return;
-  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + delay;
-  o.type = type; o.frequency.value = freq;
-  v.gain.setValueAtTime(0.15, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
-  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
-}
-let coins = 0, owned = [0], skin = 0, wind = 0;
-try { const w = JSON.parse(localStorage.getItem("shop")); if (w) ({coins, owned, skin} = w); } catch (e) {}
-const balls = [["بيضا", "#fff", 0], ["دهبي", "#ffd84d", 100], ["نار", "#ff6a3d", 250]];
-const keep = () => { try { localStorage.setItem("shop", JSON.stringify({coins, owned, skin})); } catch (e) {} };
-function shop() {
-  $("skin").length = 0;
-  balls.forEach((b, i) => $("skin").add(new Option(owned.includes(i) ? b[0] : `${b[0]} 🔒 ${b[2]} كوينز`, i)));
-  $("skin").value = skin;
-}
-$("skin").onchange = () => {
-  const i = +$("skin").value;
-  if (!owned.includes(i) && coins >= balls[i][2]) { coins -= balls[i][2]; owned.push(i); }
-  if (owned.includes(i)) skin = i;
-  keep(); info();
-};
-function info() {
-  shop();
-  $("daily").textContent = `مهمة النهارده: ${Math.min(10, daily.n)} / 10 أجوان (الجايزة 50 🪙)`;
-  $("info").textContent = `ليڤلك: ${level} / 50 | نجومك: ${Object.values(stars).reduce((a, b) => a + b, 0)} ⭐ | كوينز: ${coins} 🪙`;
-}
-$("play").onclick = () => {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!audio && AC) audio = new AC();
-  $("home").hidden = true; $("game").hidden = false;
-};
-$("back").onclick = () => {
-  if (wait || ball) return;
-  if (duel || cup || gk) { duel = cup = gk = null; goals = shots = 0; hud(); }
-  info(); $("home").hidden = false; $("game").hidden = true; };
-let duel = null, target = 80, cup = null, gk = null;
+
 const today = new Date().toDateString();
 let daily = {day: today, n: 0};
 try { const d = JSON.parse(localStorage.getItem("daily")); if (d && d.day === today) daily = d; $("name").value = localStorage.getItem("name") || ""; } catch (e) {}
 $("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch (e) {} };
-const newShot = () => ({x: 50 + Math.random() * 300, y: 90 + Math.random() * 110, t: -0.8});
+
+function info() {
+  const st = Object.values(stars).reduce((a, b) => a + b, 0);
+  $("daily").textContent = `مهمة النهارده: ${Math.min(10, daily.n)} / 10 أجوان (الجايزة 50 🪙)`;
+  $("info").textContent = `ليڤلك: ${level} / 50 | نجومك: ${st} ⭐ | كوينز: ${coins} 🪙`;
+  $("board").textContent = `🏅 سجل الأبطال: مجموع الأجوان ${total} | فوز ضد الكمبيوتر: ${bestCpu}`;
+}
+
+function updateSkillBtn() {
+  const b = $("skillBtn");
+  b.hidden = !!(gk || duel || (cpu && cpu.turn === 1));
+  b.disabled = !skillReady || !!ball || !!runup || wait;
+  b.classList.toggle("on", skillActive);
+  b.textContent = skillActive ? `🔥 مفعّلة: ${me().skill.split("(")[0]}` : skillReady ? `⚡ ${me().skill.split("(")[0]}` : "⚡ اتشحنت (تتوفر الليڤل الجاي)";
+}
+$("skillBtn").onclick = () => {
+  if (!skillReady || ball || runup || wait) return;
+  skillActive = !skillActive;
+  tone(skillActive ? 600 : 300, 0.12);
+  updateSkillBtn();
+};
+
+function startGame() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!audio && AC) audio = new AC();
+  $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
+  skillReady = true; skillActive = false; dive = 0; runup = null;
+  updateSkillBtn(); whistle();
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
+$("play").onclick = startGame;
+
+let duel = null, target = 80, cup = null, gk = null, cpu = null;
+
+$("back").onclick = () => {
+  if (wait || ball || runup) return;
+  if (duel || cup || gk || cpu) { duel = cup = gk = cpu = null; goals = shots = 0; hud(); }
+  info(); $("home").hidden = false; $("game").hidden = true;
+};
+
+const newShot = () => ({x: 50 + Math.random() * 300, y: 90 + Math.random() * 110, t: -0.9});
+
 $("cupb").onclick = () => {
-  if (wait || ball) return;
-  cup = {round: 0}; goals = shots = 0; $("play").onclick(); hud();
+  if (wait || ball || runup) return;
+  cup = {round: 0}; goals = shots = 0; startGame(); hud();
   $("msg").textContent = "ربع النهائي";
 };
 $("gkb").onclick = () => {
-  if (wait || ball) return;
-  gk = {n: 0, saves: 0, x: 200, shot: newShot()}; $("play").onclick(); hud();
-  $("msg").textContent = "دوس على المكان اللي هتروحله";
+  if (wait || ball || runup) return;
+  gk = {n: 0, saves: 0, x: 200, shot: newShot()}; startGame(); hud();
+  $("msg").textContent = "دوس في المرمى عشان تنط وتصد الكورة";
 };
 $("two").onclick = () => {
-  if (wait || ball) return;
+  if (wait || ball || runup) return;
   duel = {turn: 0, score: [0, 0], n: 0}; goals = shots = 0;
-  $("play").onclick(); hud();
+  startGame(); hud();
 };
+$("cpub").onclick = () => {
+  if (wait || ball || runup) return;
+  cpu = {turn: 0, score: [0, 0], n: 0, gkX: 200, shot: null}; goals = shots = 0;
+  startGame(); hud();
+  $("msg").textContent = "دورك تشوط! ضد الكمبيوتر";
+};
+
 function hud() {
   if (gk) {
     $("lv").textContent = "انت الحارس 🧤";
     $("goals").textContent = `صديت: ${gk.saves}`;
     $("shots").textContent = `كورة ${Math.min(5, gk.n + 1)} / 5`;
     $("total").textContent = "";
+    return;
+  }
+  if (cpu) {
+    const round = Math.floor(cpu.n / 2) + 1;
+    $("lv").textContent = cpu.turn === 0 ? "⚽ دورك تشوط" : "🧤 دورك تصد";
+    $("goals").textContent = `انت: ${cpu.score[0]}`;
+    $("shots").textContent = `الكمبيوتر: ${cpu.score[1]}`;
+    $("total").textContent = round > 5 ? `موت مفاجئ (${round})` : `جولة ${round} / 5`;
     return;
   }
   if (duel) {
@@ -212,23 +620,30 @@ function hud() {
     $("total").textContent = `ضربة ${Math.min(10, duel.n + 1)} / 10`;
     return;
   }
-  $("lv").textContent = `ليڤل ${level} / 50`;
+  $("lv").textContent = cup ? ["ربع النهائي", "نص النهائي", "النهائي"][cup.round] : `ليڤل ${level} / 50`;
   $("goals").textContent = `أجوان: ${goals} / ${diff().need}`;
   $("shots").textContent = `شوطات باقية: ${5 - shots}`;
   $("total").textContent = `مجموع أجوانك: ${total}`;
 }
+
 let path = [];
 const pos = e => {
   const r = $("c").getBoundingClientRect();
   return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 460 / r.height];
 };
-$("c").onpointerdown = e => { if (gk) gk.x = pos(e)[0]; else path = [pos(e)]; };
+
+$("c").onpointerdown = e => {
+  const [px] = pos(e);
+  if (gk) { gk.x = px; dive = Math.sign(px - keeper) * 0.75; }
+  else if (cpu && cpu.turn === 1) { cpu.gkX = px; dive = Math.sign(px - keeper) * 0.75; }
+  else path = [pos(e)];
+};
 $("c").onpointermove = e => { if (path.length) path.push(pos(e)); };
 $("c").onpointercancel = () => path = [];
 $("c").onpointerup = e => {
-  if (ball || wait || !path.length) return;
+  if (ball || runup || wait || !path.length) return;
+  if (cpu && cpu.turn === 1) return;
   const [x, y] = pos(e), [sx, sy] = path[0];
-  // أكبر انحناء في السحبة
   let curve = 0;
   path.forEach(([px, py]) => {
     const k = Math.max(0, Math.min(1, (sy - py) / (sy - y || 1)));
@@ -238,35 +653,59 @@ $("c").onpointerup = e => {
   curve = Math.max(-80, Math.min(80, curve));
   path = [];
   if (y > 250) return;
-  ball = { x: x + wind, y, t: 0, curve };
-  blocked = false;
-  tone(120, 0.15, "triangle");
+
+  let useSkill = skillActive;
+  if (useSkill) {
+    skillReady = false; skillActive = false;
+    if (+$("pl").value === 1) curve = (x < 200 ? 1 : -1) * 95;
+  }
+  updateSkillBtn();
+
+  runup = {
+    t: 0,
+    shot: { x: x + wind, y, t: 0, curve, skill: useSkill ? +$("pl").value : -1 }
+  };
   $("msg").textContent = "";
 };
+
 function finishShot() {
-  const {x, y} = ball, h = diff().half;
+  const {x, y, skill} = ball, h = diff().half;
   shots++;
+  const hitPost = (Math.abs(x - 24) < 8 || Math.abs(x - 376) < 8 || Math.abs(y - 64) < 8) && x >= 18 && x <= 382 && y >= 58;
+  const reach = skill === 1 ? -4 : me().reach;
+
   if (blocked) $("msg").textContent = "المدافع قطعها! 🧱";
+  else if (hitPost) { $("msg").textContent = "في العارضة! 💥"; tone(220, 0.35, "square"); }
   else if (x < 28 || x > 372 || y < 68) $("msg").textContent = "برّه المرمى!";
-  else if (Math.abs(x - keeper) < h + me().reach) $("msg").textContent = "الحارس صدها 🧤";
+  else if (Math.abs(x - keeper) < h + reach) $("msg").textContent = "الحارس صدها 🧤";
   else {
     $("msg").textContent = "جوووول! 🎉";
+    cheer();
     if (duel) duel.score[duel.turn]++;
+    else if (cpu) cpu.score[0]++;
     else {
       goals++; total++; coins += 10;
-      if (Math.hypot(x - target, y - 95) < 24) { coins += 30; $("msg").textContent = "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280; }
+      if (!duel && !cpu && Math.hypot(x - target, y - 95) < 24) {
+        coins += 30; $("msg").textContent = "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
+      }
       if (++daily.n === 10) { coins += 50; $("msg").textContent += " | خلصت مهمة اليوم +50"; }
       try { localStorage.setItem("daily", JSON.stringify(daily)); } catch (e) {}
       keep();
     }
   }
   if ($("msg").textContent.match(/جو|المقص/)) [523, 659, 784].forEach((f, i) => tone(f, 0.3, "square", i * 0.12));
-  else tone(150, 0.4, "sawtooth");
+  else if (!hitPost) tone(150, 0.4, "sawtooth");
+
   hud(); save();
   wait = true;
   setTimeout(() => {
     const need = diff().need;
-    if (duel) {
+    dive = 0;
+    if (cpu) {
+      cpu.n++; cpu.turn = 1; cpu.gkX = 200; keeper = 200;
+      cpu.shot = newShot();
+      $("msg").textContent = "دور الكمبيوتر! دوس في المرمى عشان تصد 🧤";
+    } else if (duel) {
       shots = 0; duel.n++; duel.turn = duel.n % 2;
       if (duel.n >= 10) {
         const [a, b] = duel.score;
@@ -275,11 +714,11 @@ function finishShot() {
       }
     } else if (cup) {
       if (goals >= need) {
-        goals = shots = 0;
+        goals = shots = 0; skillReady = true;
         if (++cup.round === 3) { cup = null; coins += 200; keep(); $("msg").textContent = "كسبت الكاس! 🏆 +200 كوينز"; }
         else $("msg").textContent = ["", "نص النهائي", "النهائي"][cup.round];
       } else if (5 - shots < need - goals) {
-        cup = null; goals = shots = 0; $("msg").textContent = "خرجت من البطولة، ورجعت للمستويات";
+        cup = null; goals = shots = 0; skillReady = true; $("msg").textContent = "خرجت من البطولة، ورجعت للمستويات";
       }
     } else if (goals >= need) {
       const got = Math.max(1, 3 - (shots - goals));
@@ -287,114 +726,153 @@ function finishShot() {
       try { localStorage.setItem("stars", JSON.stringify(stars)); } catch (e) {}
       if (level === 50) $("msg").textContent = "مبروك! خلصت الـ50 ليڤل 🏆" + "⭐".repeat(got);
       else { level++; $("msg").textContent = `كسبت ${"⭐".repeat(got)} ليڤل ${level}`; }
-      goals = shots = 0;
+      goals = shots = 0; skillReady = true;
     } else if (5 - shots < need - goals) {
       $("msg").textContent = "خسرت، حاول في نفس الليڤل تاني";
-      goals = shots = 0;
+      goals = shots = 0; skillReady = true;
     }
     wind = level < 20 ? 0 : (Math.random() < 0.5 ? -1 : 1) * Math.round(10 + Math.random() * 20);
-    ball = null; wait = false; hud(); save();
-  }, 900);
+    ball = null; wait = false; hud(); save(); updateSkillBtn();
+    if (!cpu) whistle();
+  }, 950);
 }
-// وضع الحارس
-function goalie(dt, now) {
-  const sh = gk.shot;
-  keeper += Math.sign(gk.x - keeper) * Math.min(Math.abs(gk.x - keeper), 280 * dt);
-  if (gk.n < 5) {
-    sh.t += dt / 0.8;
+
+function goalie(dt, now, obj, targetX, isCpuTurn) {
+  const sh = obj.shot;
+  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 290 * dt);
+  if (sh.t < 1 && !wait) {
+    sh.t += dt / 0.85;
     if (sh.t >= 1) {
-      const ok = Math.abs(sh.x - keeper) < 40;
-      if (ok) { gk.saves++; coins += 10; keep(); }
+      const ok = Math.abs(sh.x - keeper) < 42;
+      if (ok) {
+        if (isCpuTurn) cheer(); else { obj.saves++; coins += 10; keep(); }
+      } else if (isCpuTurn) obj.score[1]++;
       tone(ok ? 700 : 150, 0.3);
-      gk.n++;
-      $("msg").textContent = gk.n === 5 ? `خلصت! صديت ${gk.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
-      if (gk.n < 5) gk.shot = newShot();
-      hud();
+
+      if (isCpuTurn) {
+        $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "الكمبيوتر سجل! ⚽";
+        hud(); wait = true;
+        setTimeout(() => {
+          dive = 0; obj.n++; obj.turn = 0; wait = false;
+          const [a, b] = obj.score, leftA = Math.max(0, 5 - Math.ceil(obj.n / 2)), leftB = Math.max(0, 5 - Math.floor(obj.n / 2));
+          const earlyWin = obj.n <= 10 && (a > b + leftB || b > a + leftA);
+          const suddenDeathEnd = obj.n >= 10 && obj.n % 2 === 0 && a !== b;
+          if (earlyWin || suddenDeathEnd) {
+            if (a > b) { bestCpu++; coins += 60; keep(); $("msg").textContent = `كسبت الكمبيوتر ${a} - ${b} 🏆 +60 كوينز`; }
+            else $("msg").textContent = `الكمبيوتر كسب ${b} - ${a} 🤖`;
+            obj.score = [0, 0]; obj.n = 0; skillReady = true;
+          } else {
+            $("msg").textContent = "دورك تشوط!";
+          }
+          hud(); updateSkillBtn(); whistle();
+        }, 950);
+      } else {
+        obj.n++;
+        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
+        if (obj.n < 5) { setTimeout(() => { dive = 0; obj.shot = newShot(); whistle(); }, 400); }
+        hud();
+      }
     }
   }
   scene(now);
   g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
-  player(keeper, 212, "#ffd84d", 32);
-  const t = gk.n < 5 ? Math.max(0, gk.shot.t) : 0;
-  drawBall(200 + (gk.shot.x - 200) * t, 390 + (gk.shot.y - 390) * t, 15 - 6 * t, t * 12);
+  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+  player(keeper, 212, "#ffd84d", 32, dive);
+  const t = Math.max(0, Math.min(1, sh.t));
+  shadow(200 + (sh.x - 200) * t, 402 - 190 * t, 16 - 7 * t);
+  drawBallOnCtx(g, 200 + (sh.x - 200) * t, 390 + (sh.y - 390) * t, 15 - 6 * t, t * 12, false, skin);
+  drawSparks(dt);
   rain(now);
 }
+
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   const {patrol, chase, half, walls, wallSpeed} = diff();
-  if (gk) { goalie(dt, now); requestAnimationFrame(frame); return; }
-  if (!wait) move += wallSpeed * dt;
+
+  if (gk) { goalie(dt, now, gk, gk.x, false); requestAnimationFrame(frame); return; }
+  if (cpu && cpu.turn === 1) { goalie(dt, now, cpu, cpu.gkX, true); requestAnimationFrame(frame); return; }
+
+  const slowMo = ball && ball.skill === 2 ? 0.45 : 1;
+  if (!wait) move += wallSpeed * slowMo * dt;
   const wallX = Array.from({length: walls}, (_, i) => 40 + (move + i * 320 / walls) % 320);
+
+  if (runup) {
+    runup.t += dt / 0.28;
+    if (runup.t >= 1) {
+      ball = runup.shot;
+      runup = null;
+      blocked = false;
+      dive = Math.sign(ball.x - keeper) * 0.65;
+      tone(120, 0.15, "triangle");
+    }
+  }
+
   if (!ball) {
     keeper += dir * patrol * dt;
     if (keeper > 372 - half) dir = -1;
     if (keeper < 28 + half) dir = 1;
   } else if (!wait) {
     const gap = ball.x - keeper;
-    keeper += Math.sign(gap) * Math.min(Math.abs(gap), chase * (weather === "rain" ? 0.8 : 1) * dt);
-    ball.t += dt / me().time;
-    // الكورة وهي معدية على خط المدافعين
+    keeper += Math.sign(gap) * Math.min(Math.abs(gap), chase * slowMo * (weather === "rain" ? 0.8 : 1) * dt);
+    const speed = ball.skill === 0 ? 0.3 : me().time;
+    ball.t += dt / speed;
+
     const cross = 100 / (390 - ball.y), at = 200 + (ball.x - 200) * cross + ball.curve * Math.sin(Math.PI * cross);
-    if (ball.t >= cross && ball.t - dt / me().time < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
+    if (ball.skill !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
       blocked = true; ball.t = cross; finishShot();
     } else if (ball.t >= 1) { ball.t = 1; finishShot(); }
   }
-  // الملعب والمرمى
+
   scene(now);
   g.strokeStyle = "#ffffff55"; g.lineWidth = 1;
   for (let x = 20; x <= 380; x += 20) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 220); g.stroke(); }
   for (let y = 60; y <= 220; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(380, y); g.stroke(); }
   g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
-  // عمق المرمى
   [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
-  if (!duel) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
-  // الحارس
-  player(keeper, 212, level % 10 === 0 ? "#7b2fbe" : "#ffd84d", half);
-  dot(keeper - half, 166, 6, "#fff"); dot(keeper + half, 166, 6, "#fff");
-  // المدافعين
-  wallX.forEach(w => player(w, 322, "#c93434", 16));
-  // لاعبك
-  player(158, 428, teams[$("team").value][1], 18);
+
+  if (!duel && !cpu) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
+
+  player(keeper, 212, !cpu && !cup && level % 10 === 0 ? "#7b2fbe" : "#ffd84d", half, ball ? dive : 0, 0, "#111");
+  if (!ball) { dot(keeper - half, 166, 6, "#fff"); dot(keeper + half, 166, 6, "#fff"); }
+
+  wallX.forEach(w => player(w, 322, "#c93434", 16, 0, 0, "#111"));
+
+  const tm = teams[+$("team").value] || teams[0];
+  const rt = runup ? runup.t : 0;
+  const px = runup ? 132 + rt * 32 : ball ? 164 : 158;
+  const py = runup ? 446 - rt * 22 : ball ? 424 : 428;
+  const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
+  player(px, py, tm.c1, 18, kick ? -0.12 : 0, kick, tm.c2);
+
   g.fillStyle = "#fff"; g.font = "bold 13px Tahoma"; g.textAlign = "center";
-  g.fillText($("name").value, 158, 442);
-  // الكورة
+  g.fillText($("name").value, px, py + 14);
+
   const t = ball ? ball.t : 0;
-  const bx = ball ? 200 + (ball.x - 200) * t + ball.curve * Math.sin(Math.PI * t) : 200, by = ball ? 390 + (ball.y - 390) * t : 390;
+  const bx = ball ? 200 + (ball.x - 200) * t + ball.curve * Math.sin(Math.PI * t) : 200;
+  const by = ball ? 390 + (ball.y - 390) * t : 390;
   shadow(bx, 402 - 190 * t, 16 - 7 * t);
-  drawBall(bx, by, 15 - 6 * t, t * 12);
+  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.skill === 0), skin);
+  drawSparks(dt);
+
   g.fillStyle = "#fff"; g.font = "bold 16px Tahoma"; g.textAlign = "center";
   if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 450);
-  if (level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
+  if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
   rain(now);
   requestAnimationFrame(frame);
 }
+
 let sure = false;
 $("reset").onclick = () => {
-  if (wait || ball) return;
+  if (wait || ball || runup) return;
   if (!sure) { sure = true; $("reset").textContent = "متأكد؟ دوس تاني"; return; }
   level = 1; total = goals = shots = wind = 0; stars = {};
   try { localStorage.removeItem("stars"); } catch (e) {}
   sure = false; $("reset").textContent = "🔄 عيد المستويات من الأول";
   save(); hud(); info();
 };
+
 hud(); info();
 requestAnimationFrame(frame);
-</script>
-<style>
-body{padding:6px}
-body:has(#game:not([hidden])) h1{display:none}
-#hud{max-width:600px;margin:6px auto}
-canvas{max-width:none;width:min(100%, calc((100vh - 170px) * 400 / 460));width:min(100%, calc((100dvh - 170px) * 400 / 460))}
-#msg{margin:4px}
-</style>
-<script>
-// صورة أوضح بعد التكبير
-$("c").width = 1200; $("c").height = 1380; g.scale(3, 3);
-// ملء الشاشة وإخفاء شريط المتصفح
-["play", "two", "gkb", "cupb"].forEach(id => $(id).addEventListener("click", () => {
-  const el = document.documentElement;
-  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
-}));
 </script>
 </body>
 </html>
