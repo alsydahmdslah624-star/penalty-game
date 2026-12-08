@@ -6,143 +6,73 @@
 <title>ضربات الجزاء</title>
 <style>
 *{box-sizing:border-box;margin:0}
-body{font-family:Tahoma,sans-serif;background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;color:#fff;text-align:center;padding:8px;min-height:100vh}
-h1{font-size:2.05rem;color:#ffd84d;text-shadow:0 3px 0 #0008;margin:4px 0 10px}
+body{font-family:Tahoma,sans-serif;background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;color:#fff;text-align:center;padding:6px;min-height:100vh}
+h1{font-size:2rem;color:#ffd84d;text-shadow:0 3px 0 #0007;margin:6px 0 10px}
 body:has(#game:not([hidden])) h1{display:none}
-.panel{max-width:460px;margin:auto;padding:16px;background:linear-gradient(180deg,#0b251c99,#05130e99);border:2px solid #fff3;border-radius:22px;backdrop-filter:blur(8px);box-shadow:0 12px 32px #0008}
-.hero-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffffff10;border:1px solid #fff2;border-radius:16px;padding:10px 12px;margin-bottom:12px}
-.hero-slot{display:flex;align-items:center;gap:8px;text-align:right;min-width:0}
-.hero-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
-.hero-tag{font-size:.72rem;color:#9be7c4}
-.hero-val{font-size:.86rem;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home,#shopModal{max-width:450px;margin:auto;padding:16px;background:#0007;border:2px solid #fff3;border-radius:20px;backdrop-filter:blur(6px)}
 #hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;max-width:600px;margin:6px auto;font-weight:bold;color:#ffd84d}
 canvas{display:block;margin:auto;width:min(100%, calc((100vh - 205px) * 400 / 460));width:min(100%, calc((100dvh - 205px) * 400 / 460));border-radius:12px;touch-action:none;cursor:crosshair;border:3px solid #fff5;box-shadow:0 10px 30px #0008}
 #msg{min-height:1.6em;margin:4px;font-size:1.15rem;font-weight:bold}
-select,input{padding:7px 14px;max-width:100%;border-radius:99px;border:1px solid #fff3;background:#0e2d22;color:#fff;font:bold 0.92rem Tahoma,sans-serif;text-align:center}
-button{padding:9px 14px;border:0;border-radius:99px;cursor:pointer;font:bold 0.92rem Tahoma,sans-serif;box-shadow:0 4px 0 #0007;margin:3px;transition:transform .08s,filter .15s}
-button:hover{filter:brightness(1.06)}
+select,input{padding:6px 12px;max-width:100%;border-radius:99px;border:0;font:bold 0.92rem Tahoma,sans-serif;text-align:center}
+button{padding:8px 13px;border:0;border-radius:99px;cursor:pointer;font:bold 0.92rem Tahoma,sans-serif;box-shadow:0 4px 0 #0006;margin:3px;transition:transform .08s}
 button:active{transform:translateY(3px);box-shadow:none}
-.main-actions{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-#play{font-size:1.22rem;background:linear-gradient(180deg,#ffe47a,#f4b400);color:#111;padding:11px 24px}
-.mid-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.modes-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
-#openDressing{background:linear-gradient(180deg,#26c6da,#00838f);color:#fff}
-#openShop{background:linear-gradient(180deg,#00e676,#00894b);color:#fff}
+#play{font-size:1.2rem;background:#ffd84d;color:#111;margin-top:6px;padding:10px 22px}
+#openShop{background:#00c853;color:#fff}
 #skillBtn{background:#ff5722;color:#fff}
 #skillBtn.on{background:#ffd84d;color:#000;box-shadow:0 0 14px #ffd84d}
 #skillBtn:disabled{opacity:.45;cursor:not-allowed}
 #bg .on{background:#ffd84d;color:#111}
-#board{font-size:0.84rem;color:#cfe6ff;margin-top:8px;background:#0005;border:1px solid #fff1;padding:7px 10px;border-radius:14px}
-.crest-badge{width:42px;height:42px;border-radius:12px;border:2px solid #ffd84d88;background:#0006;flex-shrink:0}
-.portrait-badge{width:42px;height:42px;border-radius:12px;border:2px solid #4dd0e1aa;background:#091d24;flex-shrink:0}
-.tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+#board{font-size:0.85rem;color:#cfe6ff;margin-top:6px;background:#0004;padding:6px;border-radius:12px}
+.pick-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.crest-badge{width:40px;height:40px;border-radius:12px;border:2px solid #ffd84d88;background:#0005;vertical-align:middle}
+.tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
 .tabs button.active{background:#ffd84d;color:#111}
-.shop-list{max-height:330px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
-.item-card{background:#ffffff12;border:1px solid #fff2;border-radius:15px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.shop-list{max-height:320px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
+.item-card{background:#ffffff12;border:1px solid #fff2;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px}
 .item-card.selected{border-color:#ffd84d;background:#ffd84d22}
-.item-name{font-size:0.86rem;font-weight:bold}
-.item-sub{font-size:0.73rem;color:#cfe6ff}
-.buy-btn{background:#ffd84d;color:#111;padding:5px 11px;font-size:0.8rem}
-.eq-btn{background:#29b6f6;color:#fff;padding:5px 11px;font-size:0.8rem}
-.locked-btn{background:#465258;color:#dce5e8;padding:5px 11px;font-size:0.8rem}
-.dress-box{background:#ffffff0e;border:1px solid #fff2;border-radius:16px;padding:12px;margin-bottom:10px}
-.dress-card{display:flex;align-items:center;gap:12px;background:#0005;border:1px solid #fff2;border-radius:14px;padding:10px;margin-top:8px;text-align:right}
-.save-tools{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.item-name{font-size:0.85rem;font-weight:bold}
+.item-sub{font-size:0.74rem;color:#cfe6ff}
+.buy-btn{background:#ffd84d;color:#111;padding:5px 10px;font-size:0.8rem}
+.eq-btn{background:#29b6f6;color:#fff;padding:5px 10px;font-size:0.8rem}
+.locked-btn{background:#555;color:#ddd;padding:5px 10px;font-size:0.8rem}
 </style>
 </head>
 <body>
 <h1>⚽ ضربات الجزاء</h1>
 
-<div id="home" class="panel">
-  <p id="info" style="font-weight:bold;color:#ffd84d;margin-bottom:10px"></p>
-
-  <div class="hero-bar">
-    <div class="hero-slot">
-      <canvas id="homeTeamBadge" class="crest-badge" width="84" height="84"></canvas>
-      <div class="hero-meta">
-        <span class="hero-tag">الفرقة / المنتخب</span>
-        <span id="homeTeamName" class="hero-val"></span>
-      </div>
-    </div>
-    <div class="hero-slot">
-      <canvas id="homePlayerBadge" class="portrait-badge" width="84" height="84"></canvas>
-      <div class="hero-meta">
-        <span class="hero-tag">اللاعب</span>
-        <span id="homePlayerName" class="hero-val"></span>
-      </div>
-    </div>
+<div id="home">
+  <p id="info"></p><br>
+  <div class="pick-row">
+    <span>الفرقة / المنتخب:</span>
+    <canvas id="teamBadge" class="crest-badge" width="80" height="80"></canvas>
+    <select id="team"></select>
   </div>
-
-  <div id="bg" style="margin-bottom:6px">
+  <div class="pick-row">
+    <span>اللاعب:</span>
+    <select id="pl"></select>
+  </div>
+  <div id="bg" style="margin-top:8px">
     <button data-w="day" class="on">☀️ صبح</button>
     <button data-w="night">🌙 بليل</button>
     <button data-w="rain">🌧️ ممطر</button>
-  </div>
-
-  <div class="main-actions">
-    <button id="play">▶️ ابدأ المستويات</button>
-    <div class="mid-row">
-      <button id="openDressing">👕 غرفة التبديل</button>
-      <button id="openShop">🛒 المتجر</button>
-    </div>
-  </div>
-
-  <div class="modes-grid">
-    <button id="cpub">🤖 ضد الكمبيوتر</button>
-    <button id="two">👥 لعب لاتنين</button>
-    <button id="gkb">🧤 العب حارس</button>
-    <button id="cupb">🏆 البطولة</button>
-  </div>
-
-  <p style="margin-top:10px"><input id="name" maxlength="16" placeholder="اكتب اسمك على التيشيرت (اختياري)"></p>
-  <p id="daily" style="margin-top:8px;font-size:.88rem;color:#ffd84d"></p>
-  <div id="board"></div>
-
-  <div class="save-tools">
-    <button id="backupBtn" style="background:#546e7a;color:#fff;font-size:.8rem">💾 حفظ نسخة</button>
-    <button id="restoreBtn" style="background:#546e7a;color:#fff;font-size:.8rem">📥 استرجاع نسخة</button>
-    <button id="reset">🔄 عيد المستويات من الأول</button>
-  </div>
-  <p id="statusNote" style="font-size:.78rem;color:#9be7c4;margin-top:6px;min-height:1.1em"></p>
+  </div><br>
+  <button id="play">▶️ ابدأ المستويات</button>
+  <button id="openShop">🛒 المتجر</button><br>
+  <button id="cpub">🤖 ضد الكمبيوتر</button>
+  <button id="two">👥 لعب لاتنين</button>
+  <button id="gkb">🧤 العب حارس</button>
+  <button id="cupb">🏆 البطولة</button>
+  <p><br><input id="name" maxlength="14" placeholder="اكتب اسمك"></p>
+  <p id="daily" style="margin-top:6px;font-size:.9rem;color:#ffd84d"></p>
+  <div id="board"></div><br>
+  <button id="reset">🔄 عيد المستويات من الأول</button>
 </div>
 
-<div id="dressingModal" class="panel" hidden>
-  <h2 style="color:#ffd84d;margin-bottom:8px">👕 غرفة التبديل</h2>
-
-  <div class="dress-box">
-    <div style="font-size:.9rem;font-weight:bold;color:#9be7c4;margin-bottom:6px">اختيار المنتخب أو النادي</div>
-    <select id="team"></select>
-    <div class="dress-card">
-      <canvas id="dressTeamBadge" class="crest-badge" width="84" height="84"></canvas>
-      <div class="hero-meta">
-        <span id="dressTeamTitle" class="hero-val"></span>
-        <span id="dressTeamKind" class="item-sub"></span>
-      </div>
-    </div>
-  </div>
-
-  <div class="dress-box">
-    <div style="font-size:.9rem;font-weight:bold;color:#80deea;margin-bottom:6px">اختيار اللاعب المفتوح</div>
-    <select id="pl"></select>
-    <div class="dress-card">
-      <canvas id="dressPlayerBadge" class="portrait-badge" width="84" height="84"></canvas>
-      <div class="hero-meta">
-        <span id="dressPlayerTitle" class="hero-val"></span>
-        <span id="dressPlayerSkill" class="item-sub"></span>
-      </div>
-    </div>
-  </div>
-
-  <button id="openShopFromDress" style="background:#00c853;color:#fff">🛒 فتح لاعيبة وفرق من المتجر</button>
-  <button id="closeDressing" style="background:#ef5350;color:#fff">⬅️ رجوع للرئيسية</button>
-</div>
-
-<div id="shopModal" class="panel" hidden>
-  <h2 style="color:#ffd84d;margin-bottom:4px">🛒 المتجر</h2>
+<div id="shopModal" hidden>
+  <h2 style="color:#ffd84d;margin-bottom:6px">🛒 المتجر</h2>
   <p id="shopCoins" style="margin-bottom:8px;font-weight:bold;color:#ffd84d"></p>
   <div class="tabs">
-    <button id="tabPlayers" class="active">🏃 اللعيبة</button>
-    <button id="tabTeams">🛡️ فرق ومنتخبات</button>
+    <button id="tabTeams" class="active">🛡️ فرق ومنتخبات</button>
     <button id="tabBalls">⚽ الكور</button>
   </div>
   <div id="shopGrid" class="shop-list"></div><br>
@@ -161,36 +91,14 @@ button:active{transform:translateY(3px);box-shadow:none}
 
 <script>
 const $ = id => document.getElementById(id);
-const canvas = $("c");
-const g = canvas.getContext("2d");
-g.setTransform(3, 0, 0, 3, 0, 0);
-
-const safeGet = (k, fallback = null) => {
-  try {
-    const raw = localStorage.getItem(k);
-    return raw !== null ? JSON.parse(raw) : fallback;
-  } catch (e) {
-    return fallback;
-  }
-};
-const safeSet = (k, val) => {
-  try {
-    localStorage.setItem(k, JSON.stringify(val));
-  } catch (e) {}
-};
+const g = $("c").getContext("2d");
+g.scale(3, 3);
 
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
 let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [];
-let stars = safeGet("stars", {}) || {};
-const today = new Date().toDateString();
-let daily = safeGet("daily", {day: today, n: 0});
-if (!daily || daily.day !== today) daily = {day: today, n: 0};
 
-const savedPen = safeGet("penalty", null);
-if (savedPen && typeof savedPen === "object") {
-  level = Math.max(1, Math.min(50, Number(savedPen.level) || 1));
-  total = Math.max(0, Number(savedPen.total) || 0);
-}
+try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
+const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
 
 const teams = [
   {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club", flag: "ahly"},
@@ -208,6 +116,7 @@ const teams = [
   {name: "أتلتيكو مدريد", c1: "#cb3524", c2: "#272e61", price: 80, kind: "club", flag: "atletico"},
   {name: "الهلال", c1: "#1e56a0", c2: "#ffffff", price: 80, kind: "club", flag: "hilal"},
   {name: "النصر", c1: "#ffd700", c2: "#1b2a4a", price: 80, kind: "club", flag: "nassr"},
+
   {name: "مصر", c1: "#ce1126", c2: "#ffffff", c3: "#111111", price: 50, kind: "nt", flag: "egypt"},
   {name: "الأرجنتين", c1: "#75aadb", c2: "#ffffff", price: 100, kind: "nt", flag: "argentina"},
   {name: "البرازيل", c1: "#009c3b", c2: "#ffdf00", c3: "#002776", price: 120, kind: "nt", flag: "brazil"},
@@ -231,34 +140,31 @@ const teams = [
 ];
 
 const players = [
-  {name: "Liam Vance", num: 10, price: 0, time: 0.44, reach: 6, block: 20, mode: 1, skill: "Curve R2 (Tricks GK)", hair: "#2b1b12", skin: "#e0ac7e", beard: false, style: "short"},
-  {name: "Noah Sterling", num: 7, price: 0, time: 0.42, reach: 7, block: 21, mode: 0, skill: "Fire Shot (Pierces Wall)", hair: "#5a3825", skin: "#d99b72", beard: false, style: "spiky"},
-  {name: "Cristiano Ronaldo", num: 7, price: 240, time: 0.31, reach: 10, block: 25, mode: 3, skill: "Sonic Strike (Ultra Speed)", hair: "#1e1610", skin: "#d8986b", beard: true, style: "slick"},
-  {name: "Lionel Messi", num: 10, price: 240, time: 0.43, reach: 11, block: 25, mode: 1, skill: "Curve R2 (Tricks GK)", hair: "#2d1e14", skin: "#e2b084", beard: true, style: "side"},
-  {name: "Mohamed Salah", num: 11, price: 220, time: 0.34, reach: 10, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)", hair: "#151210", skin: "#b97a4e", beard: true, style: "curly"},
-  {name: "Kylian Mbappe", num: 9, price: 200, time: 0.32, reach: 9, block: 23, mode: 3, skill: "Sonic Strike (Ultra Speed)", hair: "#141414", skin: "#8d5524", beard: false, style: "buzz"},
-  {name: "Erling Haaland", num: 9, price: 190, time: 0.33, reach: 10, block: 25, mode: 0, skill: "Fire Shot (Pierces Wall)", hair: "#e8c252", skin: "#f0c29b", beard: false, style: "long"},
-  {name: "Kevin De Bruyne", num: 17, price: 160, time: 0.42, reach: 9, block: 22, mode: 2, skill: "Slow-Mo (Freezes Defense)", hair: "#d96b27", skin: "#f1c39e", beard: true, style: "short"},
-  {name: "Jude Bellingham", num: 5, price: 170, time: 0.38, reach: 9, block: 23, mode: 2, skill: "Slow-Mo (Freezes Defense)", hair: "#171515", skin: "#8d5524", beard: false, style: "fade"},
-  {name: "Vinicius Junior", num: 7, price: 175, time: 0.35, reach: 8, block: 22, mode: 1, skill: "Curve R2 (Tricks GK)", hair: "#141414", skin: "#7c4922", beard: false, style: "buzz"},
-  {name: "Luka Modric", num: 10, price: 140, time: 0.45, reach: 8, block: 21, mode: 2, skill: "Slow-Mo (Freezes Defense)", hair: "#cfa84e", skin: "#eab992", beard: false, style: "long"},
-  {name: "Bukayo Saka", num: 7, price: 150, time: 0.37, reach: 8, block: 22, mode: 1, skill: "Curve R2 (Tricks GK)", hair: "#161414", skin: "#8d5524", beard: false, style: "curly"}
+  {name: "Liam Vance", num: 10, time: 0.38, reach: 8, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)"},
+  {name: "Noah Sterling", num: 7, time: 0.50, reach: 2, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"},
+  {name: "Lucas Thorne", num: 11, time: 0.50, reach: 8, block: 17, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
+  {name: "Mason Blade", num: 9, time: 0.34, reach: 6, block: 22, mode: 3, skill: "Sonic Strike (Ultra Speed)"},
+  {name: "Ethan Mercer", num: 8, time: 0.44, reach: 9, block: 21, mode: 1, skill: "Curve R2 (Tricks GK)"},
+  {name: "Oliver Cross", num: 14, time: 0.46, reach: 7, block: 19, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
+  {name: "Logan Ryder", num: 19, time: 0.36, reach: 5, block: 23, mode: 0, skill: "Fire Shot (Pierces Wall)"},
+  {name: "Caleb Hayes", num: 17, time: 0.35, reach: 7, block: 20, mode: 3, skill: "Sonic Strike (Ultra Speed)"},
+  {name: "Owen Brooks", num: 21, time: 0.48, reach: 10, block: 22, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
+  {name: "Dylan Cole", num: 23, time: 0.42, reach: 4, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"}
 ];
 
-let coins = 0, owned = [0], skin = 0, ownedTeams = [0, 1], ownedPlayers = [0, 1], selectedPlayer = 0;
-let wind = 0, bestCpu = 0, shopTab = "players";
+players.forEach((p, i) => $("pl").add(new Option(`#${p.num} ${p.name} — ${p.skill.split("(")[0]}`, i)));
 
-const savedShop = safeGet("shop", null);
-if (savedShop && typeof savedShop === "object") {
-  coins = Math.max(0, Number(savedShop.coins) || 0);
-  owned = Array.isArray(savedShop.owned) && savedShop.owned.length ? savedShop.owned : [0];
-  skin = Number(savedShop.skin) || 0;
-  ownedTeams = Array.isArray(savedShop.ownedTeams) && savedShop.ownedTeams.length ? savedShop.ownedTeams : [0, 1];
-  ownedPlayers = Array.isArray(savedShop.ownedPlayers) && savedShop.ownedPlayers.length ? savedShop.ownedPlayers : [0, 1];
-  bestCpu = Math.max(0, Number(savedShop.bestCpu) || 0);
-}
-const savedPl = Number(safeGet("pl", 0) || 0);
-if (ownedPlayers.includes(savedPl)) selectedPlayer = savedPl;
+let coins = 0, owned = [0], skin = 0, ownedTeams = [0, 1], wind = 0, bestCpu = 0, shopTab = "teams";
+try {
+  const w = JSON.parse(localStorage.getItem("shop"));
+  if (w) {
+    coins = w.coins ?? 0;
+    owned = w.owned ?? [0];
+    skin = w.skin ?? 0;
+    ownedTeams = w.ownedTeams ?? [0, 1];
+    bestCpu = w.bestCpu ?? 0;
+  }
+} catch (e) {}
 
 const balls = [
   {name: "بيضا كلاسيك", c: "#fff", price: 0, type: "classic"},
@@ -267,91 +173,13 @@ const balls = [
   {name: "كورة المجرّة", c: "#7c4dff", price: 300, type: "galaxy"}
 ];
 
-const save = () => {
-  safeSet("penalty", {level, total});
-  safeSet("stars", stars);
-  safeSet("daily", daily);
-};
-
 const keep = () => {
-  safeSet("shop", {coins, owned, skin, ownedTeams, ownedPlayers, bestCpu});
-  safeSet("pl", selectedPlayer);
+  try { localStorage.setItem("shop", JSON.stringify({coins, owned, skin, ownedTeams, bestCpu})); } catch (e) {}
 };
 
-const me = () => players[selectedPlayer] || players[0];
-
-function drawPlayerPortrait(ctx, pIdx, size = 84) {
-  const p = players[pIdx] || players[0];
-  const tm = teams[+$("team").value] || teams[0];
-  ctx.clearRect(0, 0, size, size);
-
-  const bg = ctx.createLinearGradient(0, 0, 0, size);
-  bg.addColorStop(0, "#143742");
-  bg.addColorStop(1, "#08161c");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, size, size);
-
-  const cx = size / 2, cy = size * 0.54;
-  ctx.fillStyle = tm.c1;
-  ctx.beginPath();
-  ctx.ellipse(cx, size * 0.92, size * 0.34, size * 0.24, 0, Math.PI, 0);
-  ctx.fill();
-
-  ctx.fillStyle = p.skin;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, size * 0.22, size * 0.26, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (p.beard) {
-    ctx.fillStyle = p.hair;
-    ctx.beginPath();
-    ctx.arc(cx, cy + size * 0.05, size * 0.19, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "#141414";
-  ctx.beginPath();
-  ctx.arc(cx - size * 0.08, cy - size * 0.02, size * 0.026, 0, Math.PI * 2);
-  ctx.arc(cx + size * 0.08, cy - size * 0.02, size * 0.026, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = p.hair;
-  if (p.style === "long") {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - size * 0.14, size * 0.25, size * 0.15, 0, Math.PI, 0);
-    ctx.fill();
-    ctx.fillRect(cx - size * 0.24, cy - size * 0.12, size * 0.06, size * 0.28);
-    ctx.fillRect(cx + size * 0.18, cy - size * 0.12, size * 0.06, size * 0.28);
-  } else if (p.style === "curly") {
-    for (let i = -3; i <= 3; i++) {
-      ctx.beginPath();
-      ctx.arc(cx + i * size * 0.065, cy - size * 0.2 + Math.abs(i) * size * 0.012, size * 0.085, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (p.style === "spiky") {
-    ctx.beginPath();
-    ctx.moveTo(cx - size * 0.22, cy - size * 0.08);
-    ctx.lineTo(cx - size * 0.14, cy - size * 0.34);
-    ctx.lineTo(cx - size * 0.03, cy - size * 0.2);
-    ctx.lineTo(cx + size * 0.04, cy - size * 0.36);
-    ctx.lineTo(cx + size * 0.14, cy - size * 0.19);
-    ctx.lineTo(cx + size * 0.22, cy - size * 0.08);
-    ctx.closePath();
-    ctx.fill();
-  } else {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - size * 0.17, size * 0.23, size * 0.12, 0, Math.PI, 0);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "#ffd84d";
-  ctx.font = `bold ${Math.round(size * 0.16)}px Tahoma`;
-  ctx.textAlign = "left";
-  ctx.fillText(`#${p.num}`, size * 0.08, size * 0.2);
-}
-
-function drawTeamCrest(ctx, idx, size = 84) {
-  const t = teams[idx] || teams[0];
+// رسم علم واقعي أو شعار نادي بتناسب مريح داخل إطار
+function drawTeamCrest(ctx, idx, size = 80) {
+  const t = teams[idx];
   ctx.clearRect(0, 0, size, size);
   const pad = size * 0.08;
   const w = size - pad * 2;
@@ -498,56 +326,37 @@ function drawTeamCrest(ctx, idx, size = 84) {
   ctx.stroke();
 }
 
-function refreshDressing() {
-  const curTeam = +$("team").value || 0;
+function refreshTeamSelect() {
+  const cur = +$("team").value || 0;
   $("team").length = 0;
   teams.forEach((t, i) => {
-    if (ownedTeams.includes(i)) {
-      $("team").add(new Option(`[${t.kind === "nt" ? "منتخب" : "نادي"}] ${t.name}`, i));
-    }
+    const unlocked = ownedTeams.includes(i);
+    const tag = t.kind === "nt" ? "منتخب" : "نادي";
+    $("team").add(new Option(unlocked ? `[${tag}] ${t.name}` : `[${tag}] ${t.name} 🔒 (${t.price})`, i));
   });
-  $("team").value = ownedTeams.includes(curTeam) ? curTeam : ownedTeams[0];
-
-  $("pl").length = 0;
-  ownedPlayers.forEach(idx => {
-    const p = players[idx];
-    if (p) $("pl").add(new Option(`#${p.num} ${p.name}`, idx));
-  });
-  if (!ownedPlayers.includes(selectedPlayer)) selectedPlayer = ownedPlayers[0];
-  $("pl").value = selectedPlayer;
-
-  const tObj = teams[+$("team").value] || teams[0];
-  const pObj = me();
-
-  drawTeamCrest($("homeTeamBadge").getContext("2d"), +$("team").value, 84);
-  drawTeamCrest($("dressTeamBadge").getContext("2d"), +$("team").value, 84);
-  $("homeTeamName").textContent = tObj.name;
-  $("dressTeamTitle").textContent = tObj.name;
-  $("dressTeamKind").textContent = tObj.kind === "nt" ? "منتخب وطني" : "نادي";
-
-  drawPlayerPortrait($("homePlayerBadge").getContext("2d"), selectedPlayer, 84);
-  drawPlayerPortrait($("dressPlayerBadge").getContext("2d"), selectedPlayer, 84);
-  $("homePlayerName").textContent = `#${pObj.num} ${pObj.name}`;
-  $("dressPlayerTitle").textContent = `#${pObj.num} ${pObj.name}`;
-  $("dressPlayerSkill").textContent = pObj.skill;
+  $("team").value = ownedTeams.includes(cur) ? cur : 0;
+  drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
 }
 
-const savedTeam = Number(safeGet("team", 0) || 0);
-refreshDressing();
-if (ownedTeams.includes(savedTeam)) {
-  $("team").value = savedTeam;
-  refreshDressing();
-}
+try {
+  $("pl").value = localStorage.getItem("pl") || 0;
+  const savedTeam = +(localStorage.getItem("team") || 0);
+  refreshTeamSelect();
+  if (ownedTeams.includes(savedTeam)) $("team").value = savedTeam;
+  drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
+} catch (e) { refreshTeamSelect(); }
 
 $("team").onchange = () => {
-  safeSet("team", +$("team").value);
-  refreshDressing();
+  const idx = +$("team").value;
+  if (!ownedTeams.includes(idx)) {
+    $("team").value = ownedTeams[0];
+    $("msg").textContent = "افتح الفرقة الأول من المتجر!";
+  }
+  drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
+  try { localStorage.setItem("team", $("team").value); } catch (e) {}
 };
-$("pl").onchange = () => {
-  selectedPlayer = +$("pl").value;
-  keep();
-  refreshDressing();
-};
+$("pl").onchange = () => { try { localStorage.setItem("pl", $("pl").value); } catch (e) {} };
+const me = () => players[+$("pl").value] || players[0];
 
 let weather = "day";
 document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
@@ -555,87 +364,22 @@ document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#bg button").forEach(o => o.classList.toggle("on", o === b));
 });
 
-function hideAllPanels() {
-  $("home").hidden = true;
-  $("dressingModal").hidden = true;
-  $("shopModal").hidden = true;
-  $("game").hidden = true;
-}
-$("openDressing").onclick = () => { hideAllPanels(); refreshDressing(); $("dressingModal").hidden = false; };
-$("closeDressing").onclick = () => { hideAllPanels(); refreshDressing(); info(); $("home").hidden = false; };
-$("openShop").onclick = () => { hideAllPanels(); renderShop(); $("shopModal").hidden = false; };
-$("openShopFromDress").onclick = () => { shopTab = "players"; hideAllPanels(); renderShop(); $("shopModal").hidden = false; };
-$("closeShop").onclick = () => { hideAllPanels(); refreshDressing(); info(); $("home").hidden = false; };
-
-$("tabPlayers").onclick = () => { shopTab = "players"; renderShop(); };
-$("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
-$("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
-
 function renderShop() {
   $("shopCoins").textContent = `رصيدك الحالي: ${coins} 🪙`;
-  $("tabPlayers").classList.toggle("active", shopTab === "players");
   $("tabTeams").classList.toggle("active", shopTab === "teams");
   $("tabBalls").classList.toggle("active", shopTab === "balls");
   const grid = $("shopGrid");
   grid.innerHTML = "";
 
-  if (shopTab === "players") {
-    players.forEach((p, i) => {
-      const card = document.createElement("div");
-      const isSelected = selectedPlayer === i;
-      const isOwned = ownedPlayers.includes(i);
-      card.className = "item-card" + (isSelected ? " selected" : "");
-
-      const pc = document.createElement("canvas");
-      pc.width = 76; pc.height = 76; pc.className = "portrait-badge";
-      drawPlayerPortrait(pc.getContext("2d"), i, 76);
-
-      const nm = document.createElement("div");
-      nm.className = "item-name";
-      nm.textContent = `#${p.num} ${p.name}`;
-
-      const sub = document.createElement("div");
-      sub.className = "item-sub";
-      sub.textContent = p.skill.split("(")[0].trim();
-
-      const btn = document.createElement("button");
-      if (isSelected) {
-        btn.className = "locked-btn";
-        btn.textContent = "مختار ✓";
-      } else if (isOwned) {
-        btn.className = "eq-btn";
-        btn.textContent = "اختيار";
-        btn.onclick = () => {
-          selectedPlayer = i;
-          keep(); refreshDressing(); renderShop(); info();
-        };
-      } else {
-        btn.className = "buy-btn";
-        btn.textContent = `شراء (${p.price} 🪙)`;
-        btn.onclick = () => {
-          if (coins >= p.price) {
-            coins -= p.price; ownedPlayers.push(i); selectedPlayer = i;
-            keep(); tone(660, 0.2); refreshDressing(); renderShop(); info();
-          } else {
-            tone(180, 0.2, "sawtooth");
-            btn.textContent = "كوينز غير كافية";
-            setTimeout(() => renderShop(), 800);
-          }
-        };
-      }
-      card.append(pc, nm, sub, btn);
-      grid.appendChild(card);
-    });
-  } else if (shopTab === "teams") {
+  if (shopTab === "teams") {
     teams.forEach((t, i) => {
       const card = document.createElement("div");
       const isSelected = +$("team").value === i;
       const isOwned = ownedTeams.includes(i);
       card.className = "item-card" + (isSelected ? " selected" : "");
-
       const ic = document.createElement("canvas");
-      ic.width = 72; ic.height = 72; ic.className = "crest-badge";
-      drawTeamCrest(ic.getContext("2d"), i, 72);
+      ic.width = 64; ic.height = 64; ic.className = "crest-badge";
+      drawTeamCrest(ic.getContext("2d"), i, 64);
 
       const nm = document.createElement("div");
       nm.className = "item-name";
@@ -653,9 +397,11 @@ function renderShop() {
         btn.className = "eq-btn";
         btn.textContent = "اختيار";
         btn.onclick = () => {
+          refreshTeamSelect();
           $("team").value = i;
-          safeSet("team", i);
-          refreshDressing(); renderShop(); info();
+          drawTeamCrest($("teamBadge").getContext("2d"), i);
+          try { localStorage.setItem("team", i); } catch (e) {}
+          renderShop(); info();
         };
       } else {
         btn.className = "buy-btn";
@@ -663,9 +409,10 @@ function renderShop() {
         btn.onclick = () => {
           if (coins >= t.price) {
             coins -= t.price; ownedTeams.push(i);
-            $("team").value = i;
-            safeSet("team", i);
-            keep(); tone(660, 0.2); refreshDressing(); renderShop(); info();
+            refreshTeamSelect(); $("team").value = i;
+            drawTeamCrest($("teamBadge").getContext("2d"), i);
+            try { localStorage.setItem("team", i); } catch (e) {}
+            keep(); tone(660, 0.2); renderShop(); info();
           } else {
             tone(180, 0.2, "sawtooth");
             btn.textContent = "كوينز غير كافية";
@@ -684,8 +431,9 @@ function renderShop() {
       card.className = "item-card" + (isSelected ? " selected" : "");
 
       const preview = document.createElement("canvas");
-      preview.width = 64; preview.height = 64;
-      drawBallOnCtx(preview.getContext("2d"), 32, 32, 17, 0.4, b.type === "realFire", i);
+      preview.width = 56; preview.height = 56;
+      const pctx = preview.getContext("2d");
+      drawBallOnCtx(pctx, 28, 28, 16, 0.4, b.type === "realFire", i);
 
       const nm = document.createElement("div");
       nm.className = "item-name";
@@ -719,32 +467,34 @@ function renderShop() {
   }
 }
 
-let audio = null;
+$("openShop").onclick = () => { $("home").hidden = true; $("shopModal").hidden = false; renderShop(); };
+$("closeShop").onclick = () => { $("shopModal").hidden = true; $("home").hidden = false; info(); };
+$("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
+$("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
+
+let audio, stars = {};
+try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
 function tone(freq, len, type = "sine", delay = 0, vol = 0.15) {
   if (!audio) return;
-  try {
-    const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + delay;
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (type === "whistle") {
-      o.type = "sine";
-      o.frequency.setValueAtTime(2800, t);
-      o.frequency.linearRampToValueAtTime(3100, t + 0.08);
-      o.frequency.linearRampToValueAtTime(2750, t + len);
-    }
-    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
-    o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
-  } catch (e) {}
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (type === "whistle") {
+    o.type = "sine";
+    o.frequency.setValueAtTime(2800, t);
+    o.frequency.linearRampToValueAtTime(3100, t + 0.08);
+    o.frequency.linearRampToValueAtTime(2750, t + len);
+  }
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
 }
 function cheer() {
   if (!audio) return;
-  try {
-    const buf = audio.createBuffer(1, audio.sampleRate * 0.9, audio.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
-    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
-    src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
-    src.connect(f).connect(v).connect(audio.destination); src.start();
-  } catch (e) {}
+  const buf = audio.createBuffer(1, audio.sampleRate * 0.9, audio.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+  src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
+  src.connect(f).connect(v).connect(audio.destination); src.start();
 }
 const whistle = () => tone(2800, 0.28, "whistle", 0, 0.12);
 
@@ -752,13 +502,13 @@ const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad,
 const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const shadow = (x, y, w) => { g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x, y, w, w / 4, 0, 0, 7); g.fill(); };
 
-function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "", hairColor = "#2a1a10", skinColor = "#e0ac7e") {
+function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "") {
   g.save();
   g.translate(x, y);
   g.rotate(tilt);
   shadow(0, 0, 18);
-  line(-5, -26, -9, -2, skinColor, 6);
-  line(5, -26, 9 + kick * 12, -2 - kick * 10, skinColor, 6);
+  line(-5, -26, -9, -2, "#e0ac7e", 6);
+  line(5, -26, 9 + kick * 12, -2 - kick * 10, "#e0ac7e", 6);
   line(-9, -12, -9, -2, shirt, 6);
   line(9 + kick * 6, -12 - kick * 5, 9 + kick * 12, -2 - kick * 10, shirt, 6);
   g.fillStyle = "#151515"; g.fillRect(-15, -3, 10, 5); g.fillRect(5 + kick * 12, -3 - kick * 10, 10, 5);
@@ -768,11 +518,11 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jersey
   g.fillStyle = shirt; g.fillRect(-12, -58, 24, 26);
   if (jerseyNum) {
     g.fillStyle = shirt.toLowerCase() === "#ffffff" || shirt.toLowerCase() === "#f8f9fa" || shirt.toLowerCase() === "#ffd700" ? "#111" : "#fff";
-    g.font = "bold 9px Tahoma";
+    g.font = "bold 10px Tahoma";
     g.textAlign = "center";
-    g.fillText(String(jerseyNum), 0, -42);
+    g.fillText(jerseyNum, 0, -42);
   }
-  dot(0, -67, 9, skinColor); dot(0, -71, 7, hairColor);
+  dot(0, -67, 9, "#e0ac7e"); dot(0, -71, 7, "#2a1a10");
   g.restore();
 }
 
@@ -913,13 +663,15 @@ function diff() {
   };
 }
 
-$("name").value = String(safeGet("name", "") || "");
-$("name").onchange = () => safeSet("name", $("name").value);
+const today = new Date().toDateString();
+let daily = {day: today, n: 0};
+try { const d = JSON.parse(localStorage.getItem("daily")); if (d && d.day === today) daily = d; $("name").value = localStorage.getItem("name") || ""; } catch (e) {}
+$("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch (e) {} };
 
 function info() {
-  const st = Object.values(stars).reduce((a, b) => a + (Number(b) || 0), 0);
-  $("daily").textContent = `مهمة النهارده: ${Math.min(10, Number(daily.n) || 0)} / 10 أجوان (الجايزة 50 🪙)`;
-  $("info").textContent = `ليڤل ${level} / 50  •  ${st} ⭐  •  ${coins} 🪙`;
+  const st = Object.values(stars).reduce((a, b) => a + b, 0);
+  $("daily").textContent = `مهمة النهارده: ${Math.min(10, daily.n)} / 10 أجوان (الجايزة 50 🪙)`;
+  $("info").textContent = `ليڤلك: ${level} / 50 | نجومك: ${st} ⭐ | كوينز: ${coins} 🪙`;
   $("board").textContent = `🏅 سجل الأبطال: مجموع الأجوان ${total} | فوز ضد الكمبيوتر: ${bestCpu}`;
 }
 
@@ -940,11 +692,9 @@ $("skillBtn").onclick = () => {
 
 function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!audio && AC) {
-    try { audio = new AC(); } catch (e) {}
-  }
-  hideAllPanels(); $("game").hidden = false;
-  skillReady = true; skillActive = false; dive = 0; runup = null; ball = null; wait = false;
+  if (!audio && AC) audio = new AC();
+  $("home").hidden = true; $("shopModal").hidden = true; $("game").hidden = false;
+  skillReady = true; skillActive = false; dive = 0; runup = null;
   wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
   updateSkillBtn(); whistle();
   const el = document.documentElement;
@@ -957,7 +707,7 @@ let duel = null, target = 80, cup = null, gk = null, cpu = null;
 $("back").onclick = () => {
   if (wait || ball || runup) return;
   if (duel || cup || gk || cpu) { duel = cup = gk = cpu = null; goals = shots = 0; hud(); }
-  refreshDressing(); info(); hideAllPanels(); $("home").hidden = false;
+  info(); $("home").hidden = false; $("game").hidden = true;
 };
 
 const newShot = () => ({x: 55 + Math.random() * 290, y: 92 + Math.random() * 105, t: -0.9});
@@ -1015,19 +765,19 @@ function hud() {
 
 let path = [];
 const pos = e => {
-  const r = canvas.getBoundingClientRect();
+  const r = $("c").getBoundingClientRect();
   return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 460 / r.height];
 };
 
-canvas.onpointerdown = e => {
+$("c").onpointerdown = e => {
   const [px] = pos(e);
   if (gk) { gk.x = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
   else if (cpu && cpu.turn === 1) { cpu.gkX = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
   else path = [pos(e)];
 };
-canvas.onpointermove = e => { if (path.length) path.push(pos(e)); };
-canvas.onpointercancel = () => path = [];
-canvas.onpointerup = e => {
+$("c").onpointermove = e => { if (path.length) path.push(pos(e)); };
+$("c").onpointercancel = () => path = [];
+$("c").onpointerup = e => {
   if (ball || runup || wait || !path.length) return;
   if (cpu && cpu.turn === 1) return;
   const [x, y] = pos(e), [sx, sy] = path[0];
@@ -1041,14 +791,15 @@ canvas.onpointerup = e => {
   path = [];
   if (y > 250) return;
 
-  const useSkill = skillActive;
-  const activeMode = useSkill ? me().mode : -1;
+  let useSkill = skillActive;
+  let activeMode = useSkill ? me().mode : -1;
   if (useSkill) {
     skillReady = false; skillActive = false;
     if (activeMode === 1) curve = (x < 200 ? 1 : -1) * 85;
   }
   updateSkillBtn();
 
+  // الريح بتأثر تدريجياً كإزاحة جانبية طبيعية في الهواء بدل القفز المفاجئ
   const windPush = wind * 1.4;
   runup = {
     t: 0,
@@ -1085,6 +836,7 @@ function finishShot() {
         coins += 30; $("msg").textContent = "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
       }
       if (++daily.n === 10) { coins += 50; $("msg").textContent += " | خلصت مهمة اليوم +50"; }
+      try { localStorage.setItem("daily", JSON.stringify(daily)); } catch (e) {}
       keep();
     }
   }
@@ -1118,8 +870,160 @@ function finishShot() {
     } else if (goals >= need) {
       const got = Math.max(1, 3 - (shots - goals));
       stars[level] = Math.max(stars[level] || 0, got);
+      try { localStorage.setItem("stars", JSON.stringify(stars)); } catch (e) {}
       if (level === 50) $("msg").textContent = "مبروك! خلصت الـ50 ليڤل 🏆" + "⭐".repeat(got);
       else { level++; $("msg").textContent = `كسبت ${"⭐".repeat(got)} ليڤل ${level}`; }
       goals = shots = 0; skillReady = true;
     } else if (5 - shots < need - goals) {
-      $("msg").textContent = "خسرت
+      $("msg").textContent = "خسرت، حاول في نفس الليڤل تاني";
+      goals = shots = 0; skillReady = true;
+    }
+    wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
+    ball = null; wait = false; hud(); save(); updateSkillBtn();
+    if (!cpu) whistle();
+  }, 950);
+}
+
+function goalie(dt, now, obj, targetX, isCpuTurn) {
+  const sh = obj.shot;
+  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 275 * dt);
+  if (sh.t < 1 && !wait) {
+    sh.t += dt / 0.85;
+    if (sh.t >= 1) {
+      const ok = Math.abs(sh.x - keeper) < 42;
+      if (ok) {
+        if (isCpuTurn) cheer(); else { obj.saves++; coins += 10; keep(); }
+      } else if (isCpuTurn) obj.score[1]++;
+      tone(ok ? 700 : 150, 0.3);
+
+      if (isCpuTurn) {
+        $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "الكمبيوتر سجل! ⚽";
+        hud(); wait = true;
+        setTimeout(() => {
+          dive = 0; obj.n++; obj.turn = 0; wait = false;
+          const [a, b] = obj.score, leftA = Math.max(0, 5 - Math.ceil(obj.n / 2)), leftB = Math.max(0, 5 - Math.floor(obj.n / 2));
+          const earlyWin = obj.n <= 10 && (a > b + leftB || b > a + leftA);
+          const suddenDeathEnd = obj.n >= 10 && obj.n % 2 === 0 && a !== b;
+          if (earlyWin || suddenDeathEnd) {
+            if (a > b) { bestCpu++; coins += 60; keep(); $("msg").textContent = `كسبت الكمبيوتر ${a} - ${b} 🏆 +60 كوينز`; }
+            else $("msg").textContent = `الكمبيوتر كسب ${b} - ${a} 🤖`;
+            obj.score = [0, 0]; obj.n = 0; skillReady = true;
+          } else {
+            $("msg").textContent = "دورك تشوط!";
+          }
+          hud(); updateSkillBtn(); whistle();
+        }, 950);
+      } else {
+        obj.n++;
+        $("msg").textContent = obj.n === 5 ? `خلصت! صديت ${obj.saves} من 5` : ok ? "صدة عالمية! 🧤" : "دخلت الجون!";
+        if (obj.n < 5) { setTimeout(() => { dive = 0; obj.shot = newShot(); whistle(); }, 400); }
+        hud();
+      }
+    }
+  }
+  scene(now);
+  g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
+  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+  player(keeper, 212, "#ffd84d", 32, dive);
+  const t = Math.max(0, Math.min(1, sh.t));
+  shadow(200 + (sh.x - 200) * t, 402 - 190 * t, 16 - 7 * t);
+  drawBallOnCtx(g, 200 + (sh.x - 200) * t, 390 + (sh.y - 390) * t, 15 - 6 * t, t * 12, false, skin);
+  drawSparks(dt);
+  rain(now);
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  const {patrol, chase, half, walls, wallSpeed} = diff();
+
+  if (gk) { goalie(dt, now, gk, gk.x, false); requestAnimationFrame(frame); return; }
+  if (cpu && cpu.turn === 1) { goalie(dt, now, cpu, cpu.gkX, true); requestAnimationFrame(frame); return; }
+
+  const slowMo = ball && ball.mode === 2 ? 0.42 : 1;
+  if (!wait) move += wallSpeed * slowMo * dt;
+  const wallX = Array.from({length: walls}, (_, i) => 40 + (move + i * 320 / walls) % 320);
+
+  if (runup) {
+    runup.t += dt / 0.28;
+    if (runup.t >= 1) {
+      ball = runup.shot;
+      runup = null;
+      blocked = false;
+      const finalX = ball.x + (ball.windPush || 0);
+      dive = Math.sign(finalX - keeper) * 0.6;
+      tone(120, 0.15, "triangle");
+    }
+  }
+
+  if (!ball) {
+    keeper += dir * patrol * dt;
+    if (keeper > 372 - half) dir = -1;
+    if (keeper < 28 + half) dir = 1;
+  } else if (!wait) {
+    const [curX] = ballPosAt(ball, Math.min(1, ball.t));
+    const gap = curX - keeper;
+    keeper += Math.sign(gap) * Math.min(Math.abs(gap), chase * slowMo * (weather === "rain" ? 0.8 : 1) * dt);
+    const speed = ball.mode === 0 ? 0.30 : ball.mode === 3 ? 0.24 : me().time;
+    ball.t += dt / speed;
+
+    const cross = 100 / (390 - ball.y);
+    const [at] = ballPosAt(ball, cross);
+    if (ball.mode !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
+      blocked = true; ball.t = cross; finishShot();
+    } else if (ball.t >= 1) { ball.t = 1; finishShot(); }
+  }
+
+  scene(now);
+  g.strokeStyle = "#ffffff55"; g.lineWidth = 1;
+  for (let x = 20; x <= 380; x += 20) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 220); g.stroke(); }
+  for (let y = 60; y <= 220; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(380, y); g.stroke(); }
+  g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
+  [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
+
+  if (!duel && !cpu) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
+
+  player(keeper, 212, !cpu && !cup && level % 10 === 0 ? "#7b2fbe" : "#ffd84d", half, ball ? dive : 0, 0, "#111");
+  if (!ball) { dot(keeper - half, 166, 6, "#fff"); dot(keeper + half, 166, 6, "#fff"); }
+
+  wallX.forEach(w => player(w, 322, "#c93434", 16, 0, 0, "#111"));
+
+  const tm = teams[+$("team").value] || teams[0];
+  const plObj = me();
+  const rt = runup ? runup.t : 0;
+  const px = runup ? 132 + rt * 32 : ball ? 164 : 158;
+  const py = runup ? 446 - rt * 22 : ball ? 424 : 428;
+  const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
+  player(px, py, tm.c1, 18, kick ? -0.12 : 0, kick, tm.c2 || "#111", plObj.num);
+
+  const label = $("name").value.trim() || plObj.name;
+  g.fillStyle = "#fff"; g.font = "bold 12px Tahoma"; g.textAlign = "center";
+  g.fillText(label, px, py + 14);
+
+  const t = ball ? ball.t : 0;
+  const [bx, by] = ball ? ballPosAt(ball, t) : [200, 390];
+  shadow(bx, 402 - 190 * t, 16 - 7 * t);
+  drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.mode === 0), skin);
+  drawSparks(dt);
+
+  g.fillStyle = "#fff"; g.font = "bold 15px Tahoma"; g.textAlign = "center";
+  if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
+  if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
+  rain(now);
+  requestAnimationFrame(frame);
+}
+
+let sure = false;
+$("reset").onclick = () => {
+  if (wait || ball || runup) return;
+  if (!sure) { sure = true; $("reset").textContent = "متأكد؟ دوس تاني"; return; }
+  level = 1; total = goals = shots = wind = 0; stars = {};
+  try { localStorage.removeItem("stars"); } catch (e) {}
+  sure = false; $("reset").textContent = "🔄 عيد المستويات من الأول";
+  save(); hud(); info();
+};
+
+hud(); info();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
