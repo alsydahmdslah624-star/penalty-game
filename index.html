@@ -1,7 +1,3 @@
-
-Penalty · HTML
-
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -43,7 +39,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 </head>
 <body>
 <h1>⚽ ضربات الجزاء</h1>
- 
+
 <div id="home">
   <p id="info"></p><br>
   <div class="pick-row">
@@ -71,7 +67,7 @@ button:active{transform:translateY(3px);box-shadow:none}
   <div id="board"></div><br>
   <button id="reset">🔄 عيد المستويات من الأول</button>
 </div>
- 
+
 <div id="shopModal" hidden>
   <h2 style="color:#ffd84d;margin-bottom:6px">🛒 المتجر</h2>
   <p id="shopCoins" style="margin-bottom:8px;font-weight:bold;color:#ffd84d"></p>
@@ -82,7 +78,7 @@ button:active{transform:translateY(3px);box-shadow:none}
   <div id="shopGrid" class="shop-list"></div><br>
   <button id="closeShop" style="background:#ef5350;color:#fff">⬅️ رجوع للرئيسية</button>
 </div>
- 
+
 <div id="game" hidden>
   <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
     <button id="back">🏠 الرئيسية</button>
@@ -92,18 +88,18 @@ button:active{transform:translateY(3px);box-shadow:none}
   <canvas id="c" width="1200" height="1380"></canvas>
   <p id="msg">دوس في المرمى، أو اسحب بقوس عشان تلف الكورة</p>
 </div>
- 
+
 <script>
 const $ = id => document.getElementById(id);
 const g = $("c").getContext("2d");
 g.scale(3, 3);
- 
+
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
 let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [], siuAnim = null;
- 
+
 try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
 const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
- 
+
 const teams = [
   {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club", flag: "ahly"},
   {name: "الزمالك", c1: "#ffffff", c2: "#d0101c", price: 0, kind: "club", flag: "zamalek"},
@@ -120,7 +116,7 @@ const teams = [
   {name: "أتلتيكو مدريد", c1: "#cb3524", c2: "#272e61", price: 80, kind: "club", flag: "atletico"},
   {name: "الهلال", c1: "#1e56a0", c2: "#ffffff", price: 80, kind: "club", flag: "hilal"},
   {name: "النصر", c1: "#ffd700", c2: "#1b2a4a", price: 80, kind: "club", flag: "nassr"},
- 
+
   {name: "مصر", c1: "#ce1126", c2: "#ffffff", c3: "#111111", price: 50, kind: "nt", flag: "egypt"},
   {name: "الأرجنتين", c1: "#75aadb", c2: "#ffffff", price: 100, kind: "nt", flag: "argentina"},
   {name: "البرازيل", c1: "#009c3b", c2: "#ffdf00", c3: "#002776", price: 120, kind: "nt", flag: "brazil"},
@@ -142,7 +138,7 @@ const teams = [
   {name: "السنغال", c1: "#00853f", c2: "#fdef42", c3: "#e31b23", price: 90, kind: "nt", flag: "senegal"},
   {name: "كولومبيا", c1: "#fcd116", c2: "#003893", c3: "#ce1126", price: 90, kind: "nt", flag: "colombia"}
 ];
- 
+
 const players = [
   {name: "Cristiano Ronaldo", num: 7, time: 0.35, reach: 8, block: 22, mode: 0, skill: "Fire Shot (Pierces Wall)", isRonaldo: true},
   {name: "Liam Vance", num: 10, time: 0.38, reach: 8, block: 24, mode: 0, skill: "Fire Shot (Pierces Wall)"},
@@ -156,9 +152,9 @@ const players = [
   {name: "Owen Brooks", num: 21, time: 0.48, reach: 10, block: 22, mode: 2, skill: "Slow-Mo (Freezes Defense)"},
   {name: "Dylan Cole", num: 23, time: 0.42, reach: 4, block: 24, mode: 1, skill: "Curve R2 (Tricks GK)"}
 ];
- 
+
 players.forEach((p, i) => $("pl").add(new Option(`#${p.num} ${p.name} — ${p.skill.split("(")[0]}`, i)));
- 
+
 let coins = 0, owned = [0], skin = 0, ownedTeams = [0, 1], wind = 0, bestCpu = 0, shopTab = "teams";
 try {
   const w = JSON.parse(localStorage.getItem("shop"));
@@ -170,18 +166,18 @@ try {
     bestCpu = w.bestCpu ?? 0;
   }
 } catch (e) {}
- 
+
 const balls = [
   {name: "بيضا كلاسيك", c: "#fff", price: 0, type: "classic"},
   {name: "دهبية", c: "#ffd84d", price: 100, type: "gold"},
   {name: "كورة نارية حقيقية", c: "#ff5722", price: 200, type: "realFire"},
   {name: "كورة المجرّة", c: "#7c4dff", price: 300, type: "galaxy"}
 ];
- 
+
 const keep = () => {
   try { localStorage.setItem("shop", JSON.stringify({coins, owned, skin, ownedTeams, bestCpu})); } catch (e) {}
 };
- 
+
 function drawTeamCrest(ctx, idx, size = 80) {
   const t = teams[idx];
   ctx.clearRect(0, 0, size, size);
@@ -189,12 +185,12 @@ function drawTeamCrest(ctx, idx, size = 80) {
   const w = size - pad * 2;
   const h = w * 0.68;
   const y0 = (size - h) / 2;
- 
+
   ctx.save();
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(pad, y0, w, h, size * 0.08); else ctx.rect(pad, y0, w, h);
+  ctx.roundRect(pad, y0, w, h, size * 0.08);
   ctx.clip();
- 
+
   const f = t.flag;
   if (f === "egypt" || f === "germany") {
     ctx.fillStyle = t.c1; ctx.fillRect(pad, y0, w, h / 3);
@@ -314,22 +310,22 @@ function drawTeamCrest(ctx, idx, size = 80) {
     ctx.fillStyle = t.c1;
     ctx.beginPath(); ctx.arc(pad + w / 2, y0 + h / 2, h * 0.12, 0, 7); ctx.fill();
   }
- 
+
   const sheen = ctx.createLinearGradient(pad, y0, pad + w, y0 + h);
   sheen.addColorStop(0, "#ffffff38");
   sheen.addColorStop(0.5, "#ffffff00");
   sheen.addColorStop(1, "#00000028");
   ctx.fillStyle = sheen;
   ctx.fillRect(pad, y0, w, h);
- 
+
   ctx.restore();
   ctx.strokeStyle = "#ffd84d";
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(pad, y0, w, h, size * 0.08); else ctx.rect(pad, y0, w, h);
+  ctx.roundRect(pad, y0, w, h, size * 0.08);
   ctx.stroke();
 }
- 
+
 function refreshTeamSelect() {
   const cur = +$("team").value || 0;
   $("team").length = 0;
@@ -341,7 +337,7 @@ function refreshTeamSelect() {
   $("team").value = ownedTeams.includes(cur) ? cur : 0;
   drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
 }
- 
+
 try {
   $("pl").value = localStorage.getItem("pl") || 0;
   const savedTeam = +(localStorage.getItem("team") || 0);
@@ -349,7 +345,7 @@ try {
   if (ownedTeams.includes(savedTeam)) $("team").value = savedTeam;
   drawTeamCrest($("teamBadge").getContext("2d"), +$("team").value);
 } catch (e) { refreshTeamSelect(); }
- 
+
 $("team").onchange = () => {
   const idx = +$("team").value;
   if (!ownedTeams.includes(idx)) {
@@ -361,20 +357,20 @@ $("team").onchange = () => {
 };
 $("pl").onchange = () => { try { localStorage.setItem("pl", $("pl").value); } catch (e) {} };
 const me = () => players[+$("pl").value] || players[0];
- 
+
 let weather = "day";
 document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
   weather = b.dataset.w;
   document.querySelectorAll("#bg button").forEach(o => o.classList.toggle("on", o === b));
 });
- 
+
 function renderShop() {
   $("shopCoins").textContent = `رصيدك الحالي: ${coins} 🪙`;
   $("tabTeams").classList.toggle("active", shopTab === "teams");
   $("tabBalls").classList.toggle("active", shopTab === "balls");
   const grid = $("shopGrid");
   grid.innerHTML = "";
- 
+
   if (shopTab === "teams") {
     teams.forEach((t, i) => {
       const card = document.createElement("div");
@@ -384,15 +380,15 @@ function renderShop() {
       const ic = document.createElement("canvas");
       ic.width = 64; ic.height = 64; ic.className = "crest-badge";
       drawTeamCrest(ic.getContext("2d"), i, 64);
- 
+
       const nm = document.createElement("div");
       nm.className = "item-name";
       nm.textContent = t.name;
- 
+
       const sub = document.createElement("div");
       sub.className = "item-sub";
       sub.textContent = t.kind === "nt" ? "منتخب وطني" : "نادي";
- 
+
       const btn = document.createElement("button");
       if (isSelected) {
         btn.className = "locked-btn";
@@ -433,16 +429,16 @@ function renderShop() {
       const isSelected = skin === i;
       const isOwned = owned.includes(i);
       card.className = "item-card" + (isSelected ? " selected" : "");
- 
+
       const preview = document.createElement("canvas");
       preview.width = 56; preview.height = 56;
       const pctx = preview.getContext("2d");
       drawBallOnCtx(pctx, 28, 28, 16, 0.4, b.type === "realFire", i);
- 
+
       const nm = document.createElement("div");
       nm.className = "item-name";
       nm.textContent = b.name;
- 
+
       const btn = document.createElement("button");
       if (isSelected) {
         btn.className = "locked-btn";
@@ -470,12 +466,12 @@ function renderShop() {
     });
   }
 }
- 
+
 $("openShop").onclick = () => { $("home").hidden = true; $("shopModal").hidden = false; renderShop(); };
 $("closeShop").onclick = () => { $("shopModal").hidden = true; $("home").hidden = false; info(); };
 $("tabTeams").onclick = () => { shopTab = "teams"; renderShop(); };
 $("tabBalls").onclick = () => { shopTab = "balls"; renderShop(); };
- 
+
 let audio, stars = {};
 try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
 function tone(freq, len, type = "sine", delay = 0, vol = 0.15) {
@@ -510,56 +506,56 @@ function siuuu() {
   if (!audio) return;
   const now = audio.currentTime;
   const dur = 1.25;
- 
+
   const osc1 = audio.createOscillator();
   const osc2 = audio.createOscillator();
   const sub = audio.createOscillator();
   const filter = audio.createBiquadFilter();
   const gain = audio.createGain();
- 
+
   osc1.type = "sawtooth";
   osc2.type = "triangle";
   sub.type = "sine";
- 
+
   osc1.frequency.setValueAtTime(310, now);
   osc1.frequency.exponentialRampToValueAtTime(540, now + 0.22);
   osc1.frequency.linearRampToValueAtTime(510, now + 0.85);
   osc1.frequency.exponentialRampToValueAtTime(240, now + dur);
- 
+
   osc2.frequency.setValueAtTime(465, now);
   osc2.frequency.exponentialRampToValueAtTime(810, now + 0.22);
   osc2.frequency.linearRampToValueAtTime(765, now + 0.85);
   osc2.frequency.exponentialRampToValueAtTime(360, now + dur);
- 
+
   sub.frequency.setValueAtTime(155, now);
   sub.frequency.exponentialRampToValueAtTime(270, now + 0.22);
   sub.frequency.exponentialRampToValueAtTime(120, now + dur);
- 
+
   filter.type = "bandpass";
   filter.Q.value = 2.4;
   filter.frequency.setValueAtTime(1400, now);
   filter.frequency.linearRampToValueAtTime(950, now + 0.35);
   filter.frequency.linearRampToValueAtTime(620, now + dur);
- 
+
   gain.gain.setValueAtTime(0.001, now);
   gain.gain.linearRampToValueAtTime(0.28, now + 0.08);
   gain.gain.setValueAtTime(0.26, now + 0.78);
   gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
- 
+
   osc1.connect(filter);
   osc2.connect(filter);
   sub.connect(filter);
   filter.connect(gain);
   gain.connect(audio.destination);
- 
+
   [osc1, osc2, sub].forEach(o => { o.start(now); o.stop(now + dur + 0.02); });
 }
 const whistle = () => tone(2800, 0.28, "whistle", 0, 0.12);
- 
+
 const dot = (x, y, rad, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
 const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const shadow = (x, y, w) => { g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x, y, w, w / 4, 0, 0, 7); g.fill(); };
- 
+
 function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jerseyNum = "", jumpY = 0, spinX = 1, pose = "normal") {
   g.save();
   g.translate(x, y);
@@ -567,7 +563,7 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jersey
   g.translate(0, -jumpY);
   g.scale(spinX, 1);
   g.rotate(tilt);
- 
+
   if (pose === "siu") {
     line(-5, -26, -15, -2, "#e0ac7e", 6);
     line(5, -26, 12, -2, "#e0ac7e", 6);
@@ -587,7 +583,7 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jersey
     line(-11, -52, -arm, -46 - Math.abs(tilt) * 14, shirt, 7);
     line(11, -52, arm, -46 - Math.abs(tilt) * 14, shirt, 7);
   }
- 
+
   g.fillStyle = shirt; g.fillRect(-12, -58, 24, 26);
   if (jerseyNum) {
     g.fillStyle = shirt.toLowerCase() === "#ffffff" || shirt.toLowerCase() === "#f8f9fa" || shirt.toLowerCase() === "#ffd700" ? "#111" : "#fff";
@@ -598,7 +594,7 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jersey
   dot(0, -67, 9, "#e0ac7e"); dot(0, -71, 7, "#2a1a10");
   g.restore();
 }
- 
+
 function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
   const b = balls[skinIdx] || balls[0];
   if (isFire || b.type === "realFire") {
@@ -621,7 +617,7 @@ function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
     flame.addColorStop(1, "#ff000000");
     ctx.fillStyle = flame;
     ctx.beginPath(); ctx.arc(x, y + rad * 0.2, rad * 2.1, 0, Math.PI * 2); ctx.fill();
- 
+
     ctx.save();
     ctx.translate(x, y);
     for (let i = 0; i < 7; i++) {
@@ -639,10 +635,10 @@ function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
     }
     ctx.restore();
   }
- 
+
   ctx.fillStyle = isFire ? "#ff6d00" : b.c;
   ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
- 
+
   if (isFire || b.type === "realFire") {
     ctx.fillStyle = "#fff176";
     ctx.beginPath(); ctx.arc(x, y, rad * 0.35, 0, Math.PI * 2); ctx.fill();
@@ -667,7 +663,7 @@ function drawBallOnCtx(ctx, x, y, rad, spin, isFire, skinIdx = skin) {
   ctx.strokeStyle = "#222"; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.stroke();
 }
- 
+
 function drawSparks(dt) {
   for (let i = sparks.length - 1; i >= 0; i--) {
     const sp = sparks[i];
@@ -680,7 +676,7 @@ function drawSparks(dt) {
     g.globalAlpha = 1;
   }
 }
- 
+
 function scene(now) {
   const sky = g.createLinearGradient(0, 0, 0, 60);
   const [top, low] = {day: ["#2f86d6", "#bfe6ff"], night: ["#02040f", "#1b2a55"], rain: ["#3d464f", "#8b96a0"]}[weather];
@@ -715,7 +711,7 @@ function scene(now) {
     });
   }
 }
- 
+
 function rain(now) {
   if (weather !== "rain") return;
   g.strokeStyle = "#cfe6ffaa"; g.lineWidth = 1.5;
@@ -724,7 +720,7 @@ function rain(now) {
     g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y + 14); g.stroke();
   }
 }
- 
+
 function diff() {
   const d = ((cup ? [10, 25, 40][cup.round] : cpu ? 22 : level) - 1) / 49;
   return {
@@ -735,19 +731,19 @@ function diff() {
     wallSpeed: 40 + 100 * d
   };
 }
- 
+
 const today = new Date().toDateString();
 let daily = {day: today, n: 0};
 try { const d = JSON.parse(localStorage.getItem("daily")); if (d && d.day === today) daily = d; $("name").value = localStorage.getItem("name") || ""; } catch (e) {}
 $("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch (e) {} };
- 
+
 function info() {
   const st = Object.values(stars).reduce((a, b) => a + b, 0);
   $("daily").textContent = `مهمة النهارده: ${Math.min(10, daily.n)} / 10 أجوان (الجايزة 50 🪙)`;
   $("info").textContent = `ليڤلك: ${level} / 50 | نجومك: ${st} ⭐ | كوينز: ${coins} 🪙`;
   $("board").textContent = `🏅 سجل الأبطال: مجموع الأجوان ${total} | فوز ضد الكمبيوتر: ${bestCpu}`;
 }
- 
+
 function updateSkillBtn() {
   const b = $("skillBtn");
   b.hidden = !!(gk || duel || (cpu && cpu.turn === 1));
@@ -762,7 +758,7 @@ $("skillBtn").onclick = () => {
   tone(skillActive ? 600 : 300, 0.12);
   updateSkillBtn();
 };
- 
+
 function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!audio && AC) audio = new AC();
@@ -774,17 +770,17 @@ function startGame() {
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
 }
 $("play").onclick = startGame;
- 
+
 let duel = null, target = 80, cup = null, gk = null, cpu = null;
- 
+
 $("back").onclick = () => {
   if (wait || ball || runup) return;
   if (duel || cup || gk || cpu) { duel = cup = gk = cpu = null; goals = shots = 0; hud(); }
   info(); $("home").hidden = false; $("game").hidden = true;
 };
- 
+
 const newShot = () => ({x: 55 + Math.random() * 290, y: 92 + Math.random() * 105, t: -0.9});
- 
+
 $("cupb").onclick = () => {
   if (wait || ball || runup) return;
   cup = {round: 0}; goals = shots = 0; startGame(); hud();
@@ -806,7 +802,7 @@ $("cpub").onclick = () => {
   startGame(); hud();
   $("msg").textContent = "دورك تشوط! ضد الكمبيوتر";
 };
- 
+
 function hud() {
   if (gk) {
     $("lv").textContent = "انت الحارس 🧤";
@@ -835,13 +831,13 @@ function hud() {
   $("shots").textContent = `شوطات باقية: ${5 - shots}`;
   $("total").textContent = `مجموع أجوانك: ${total}`;
 }
- 
+
 let path = [];
 const pos = e => {
   const r = $("c").getBoundingClientRect();
   return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 460 / r.height];
 };
- 
+
 $("c").onpointerdown = e => {
   const [px] = pos(e);
   if (gk) { gk.x = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
@@ -863,7 +859,7 @@ $("c").onpointerup = e => {
   curve = Math.max(-75, Math.min(75, curve));
   path = [];
   if (y > 250) return;
- 
+
   let useSkill = skillActive;
   let activeMode = useSkill ? me().mode : -1;
   if (useSkill) {
@@ -871,7 +867,7 @@ $("c").onpointerup = e => {
     if (activeMode === 1) curve = (x < 200 ? 1 : -1) * 85;
   }
   updateSkillBtn();
- 
+
   const windPush = wind * 1.4;
   runup = {
     t: 0,
@@ -879,13 +875,13 @@ $("c").onpointerup = e => {
   };
   $("msg").textContent = "";
 };
- 
+
 function ballPosAt(sh, t) {
   const bx = 200 + (sh.x - 200) * t + (sh.curve || 0) * Math.sin(Math.PI * t) + (sh.windPush || 0) * t * t;
   const by = 390 + (sh.y - 390) * t;
   return [bx, by];
 }
- 
+
 function finishShot() {
   const [x, y] = ballPosAt(ball, 1);
   const {mode} = ball, h = diff().half;
@@ -893,7 +889,7 @@ function finishShot() {
   const hitPost = (Math.abs(x - 24) < 7 || Math.abs(x - 376) < 7 || Math.abs(y - 64) < 7) && x >= 18 && x <= 382 && y >= 58;
   const reach = mode === 1 ? -4 : me().reach;
   const isR = !!me().isRonaldo;
- 
+
   if (blocked) $("msg").textContent = "المدافع قطعها! 🧱";
   else if (hitPost) { $("msg").textContent = "في العارضة! 💥"; tone(220, 0.35, "square"); }
   else if (x < 28 || x > 372 || y < 68) $("msg").textContent = "برّه المرمى!";
@@ -916,7 +912,7 @@ function finishShot() {
   }
   if ($("msg").textContent.match(/جو|المقص|سوووو/)) [523, 659, 784].forEach((f, i) => tone(f, 0.3, "square", i * 0.12));
   else if (!hitPost) tone(150, 0.4, "sawtooth");
- 
+
   hud(); save();
   wait = true;
   const waitMs = (isR && siuAnim) ? 1350 : 950;
@@ -958,7 +954,7 @@ function finishShot() {
     if (!cpu) whistle();
   }, waitMs);
 }
- 
+
 function goalie(dt, now, obj, targetX, isCpuTurn) {
   const sh = obj.shot;
   keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 275 * dt);
@@ -970,7 +966,7 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
         if (isCpuTurn) cheer(); else { obj.saves++; coins += 10; keep(); }
       } else if (isCpuTurn) obj.score[1]++;
       tone(ok ? 700 : 150, 0.3);
- 
+
       if (isCpuTurn) {
         $("msg").textContent = ok ? "صديت ضربة الكمبيوتر! 🧤" : "الكمبيوتر سجل! ⚽";
         hud(); wait = true;
@@ -1006,18 +1002,18 @@ function goalie(dt, now, obj, targetX, isCpuTurn) {
   drawSparks(dt);
   rain(now);
 }
- 
+
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   const {patrol, chase, half, walls, wallSpeed} = diff();
- 
+
   if (gk) { goalie(dt, now, gk, gk.x, false); requestAnimationFrame(frame); return; }
   if (cpu && cpu.turn === 1) { goalie(dt, now, cpu, cpu.gkX, true); requestAnimationFrame(frame); return; }
- 
+
   const slowMo = ball && ball.mode === 2 ? 0.42 : 1;
   if (!wait) move += wallSpeed * slowMo * dt;
   const wallX = Array.from({length: walls}, (_, i) => 40 + (move + i * 320 / walls) % 320);
- 
+
   if (runup) {
     runup.t += dt / 0.28;
     if (runup.t >= 1) {
@@ -1029,11 +1025,11 @@ function frame(now) {
       tone(120, 0.15, "triangle");
     }
   }
- 
+
   if (siuAnim) {
     siuAnim.t = Math.min(1, siuAnim.t + dt / siuAnim.dur);
   }
- 
+
   if (!ball) {
     keeper += dir * patrol * dt;
     if (keeper > 372 - half) dir = -1;
@@ -1044,28 +1040,28 @@ function frame(now) {
     keeper += Math.sign(gap) * Math.min(Math.abs(gap), chase * slowMo * (weather === "rain" ? 0.8 : 1) * dt);
     const speed = ball.mode === 0 ? 0.30 : ball.mode === 3 ? 0.24 : me().time;
     ball.t += dt / speed;
- 
+
     const cross = 100 / (390 - ball.y);
     const [at] = ballPosAt(ball, cross);
     if (ball.mode !== 0 && ball.t >= cross && ball.t - dt / speed < cross && wallX.some(w => Math.abs(w - at) < me().block)) {
       blocked = true; ball.t = cross; finishShot();
     } else if (ball.t >= 1) { ball.t = 1; finishShot(); }
   }
- 
+
   scene(now);
   g.strokeStyle = "#ffffff55"; g.lineWidth = 1;
   for (let x = 20; x <= 380; x += 20) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 220); g.stroke(); }
   for (let y = 60; y <= 220; y += 20) { g.beginPath(); g.moveTo(20, y); g.lineTo(380, y); g.stroke(); }
   g.strokeStyle = "#fff"; g.lineWidth = 8; g.strokeRect(20, 60, 360, 160);
   [[20, 60, 44, 76], [380, 60, 356, 76], [20, 220, 44, 200], [380, 220, 356, 200]].forEach(l => line(...l, "#ddd", 2));
- 
+
   if (!duel && !cpu) [[20, "#ffd84d"], [13, "#c93434"], [6, "#fff"]].forEach(([rad, c]) => dot(target, 95, rad, c));
- 
+
   player(keeper, 212, !cpu && !cup && level % 10 === 0 ? "#7b2fbe" : "#ffd84d", half, ball ? dive : 0, 0, "#111");
   if (!ball) { dot(keeper - half, 166, 6, "#fff"); dot(keeper + half, 166, 6, "#fff"); }
- 
+
   wallX.forEach(w => player(w, 322, "#c93434", 16, 0, 0, "#111"));
- 
+
   const tm = teams[+$("team").value] || teams[0];
   const plObj = me();
   const rt = runup ? runup.t : 0;
@@ -1073,7 +1069,7 @@ function frame(now) {
   let py = runup ? 446 - rt * 22 : ball ? 424 : 428;
   let jumpY = 0, spinX = 1, pTilt = 0, pose = "normal";
   const kick = ball && ball.t < 0.35 ? 1 : runup && rt > 0.8 ? 0.6 : 0;
- 
+
   if (plObj.isRonaldo && siuAnim) {
     const p = siuAnim.t;
     if (p < 0.25) {
@@ -1098,26 +1094,26 @@ function frame(now) {
   } else {
     pTilt = kick ? -0.12 : 0;
   }
- 
+
   player(px, py, tm.c1, 18, pTilt, kick, tm.c2 || "#111", plObj.num, jumpY, spinX, pose);
- 
+
   const label = $("name").value.trim() || plObj.name;
   g.fillStyle = "#fff"; g.font = "bold 12px Tahoma"; g.textAlign = "center";
   g.fillText(label, px, py + 14);
- 
+
   const t = ball ? ball.t : 0;
   const [bx, by] = ball ? ballPosAt(ball, t) : [200, 390];
   shadow(bx, 402 - 190 * t, 16 - 7 * t);
   drawBallOnCtx(g, bx, by, 15 - 6 * t, t * 14, !!(ball && ball.mode === 0), skin);
   drawSparks(dt);
- 
+
   g.fillStyle = "#fff"; g.font = "bold 15px Tahoma"; g.textAlign = "center";
   if (wind) g.fillText(`الريح ${wind > 0 ? "➡️" : "⬅️"} ${Math.abs(wind)}`, 200, 452);
   if (!cpu && !cup && level % 10 === 0) g.fillText("👑 الحارس العملاق", 200, 30);
   rain(now);
   requestAnimationFrame(frame);
 }
- 
+
 let sure = false;
 $("reset").onclick = () => {
   if (wait || ball || runup) return;
@@ -1127,16 +1123,87 @@ $("reset").onclick = () => {
   sure = false; $("reset").textContent = "🔄 عيد المستويات من الأول";
   save(); hud(); info();
 };
- 
+
 hud(); info();
 requestAnimationFrame(frame);
 </script>
- 
-<!-- ===================== بطولة الأصدقاء ===================== -->
+
 <script>
-const DB = "https://penalty-game-794db-default-rtdb.europe-west1.firebasedatabase.app".replace(/\/$/, "");
+const DB = "https://penalty-game-794db-default-rtdb.europe-west1.firebasedatabase.app/".replace(/\/$/, "");
 let fr = null;
-let myId;
-try { myId = localStorage.getItem("fid"); } catch (e) {}
-if (!myId) {
-  myId = "p" + Math.random().toString(36).slic
+let myId = localStorage.getItem("fid");
+if (!myId) { myId = "p" + Math.random().toString(36).slice(2, 10); localStorage.setItem("fid", myId); }
+
+$("cupb").insertAdjacentHTML("afterend", '<button id="frb">🌍 بطولة الأصدقاء</button>');
+$("home").insertAdjacentHTML("afterend",
+  '<div id="frp" hidden style="max-width:450px;margin:auto;padding:12px;background:#0008;border-radius:20px">' +
+  '<h2>🌍 بطولة الأصدقاء</h2><p id="frm"></p>' +
+  '<table style="width:100%;margin:10px 0"><tbody id="frt"></tbody></table>' +
+  '<button id="frgo">⚽ انضم والعب</button><button id="frx">رجوع</button></div>');
+
+async function showBoard(note = "") {
+  $("home").hidden = true; $("game").hidden = true; $("frp").hidden = false;
+  $("frm").textContent = "بيحمّل...";
+  try {
+    const res = await fetch(DB + "/friends.json");
+    if (!res.ok) throw 0;
+    const list = Object.values(await res.json() || {}).sort((a, b) => b.goals - a.goals || a.losses - b.losses);
+    $("frt").textContent = "";
+    const row = cells => { const tr = $("frt").insertRow(); cells.forEach(c => tr.insertCell().textContent = c); };
+    row(["الاسم", "لعب", "أجوان", "خسر", "دقايق"]);
+    list.forEach(p => row([p.name, p.played, p.goals, p.losses, (p.seconds / 60).toFixed(1)]));
+    $("frm").textContent = note;
+  } catch (e) { $("frm").textContent = "مش قادر أتصل، راجع لينك القاعدة والنت"; }
+}
+$("frb").onclick = () => showBoard();
+$("frx").onclick = () => { $("frp").hidden = true; $("home").hidden = false; };
+$("frgo").onclick = () => {
+  if (wait || ball || runup) return;
+  if (!$("name").value.trim()) { $("frm").textContent = "ارجع واكتب اسمك الأول"; return; }
+  fr = {n: 0, start: Date.now()};
+  duel = {turn: 0, score: [0, 0], n: 0};
+  $("frp").hidden = true; startGame(); hud();
+  $("msg").textContent = "5 شوطات، محتاج 3 أجوان عشان تكسب";
+};
+
+const oldDiff = diff;
+diff = () => fr ? {patrol: 160, chase: 100, half: 31, need: 3, walls: 1, wallSpeed: 70} : oldDiff();
+const oldHud = hud;
+hud = () => {
+  if (!fr || !duel) return oldHud();
+  $("lv").textContent = "🌍 بطولة الأصدقاء";
+  $("goals").textContent = "أجوان: " + (duel.score[0] + duel.score[1]);
+  $("shots").textContent = "شوطات باقية: " + (5 - fr.n);
+  $("total").textContent = "";
+};
+$("back").addEventListener("click", () => { if (!duel) fr = null; });
+
+const oldFinish = finishShot;
+finishShot = () => {
+  oldFinish();
+  if (!fr) return;
+  fr.n++; hud();
+  if (fr.n < 5) return;
+  const goalsNow = duel.score[0] + duel.score[1];
+  const secs = Math.round((Date.now() - fr.start) / 1000);
+  wait = true;
+  setTimeout(async () => {
+    fr = null; duel = null; shots = 0; hud();
+    let note = `جبت ${goalsNow} من 5`;
+    try {
+      const url = `${DB}/friends/${myId}.json`;
+      const res = await fetch(url);
+      if (!res.ok) throw 0;
+      const p = await res.json() || {played: 0, goals: 0, losses: 0, seconds: 0};
+      p.name = $("name").value.trim().slice(0, 14);
+      p.played++; p.goals += goalsNow; p.seconds += secs;
+      if (goalsNow < 3) p.losses++;
+      const put = await fetch(url, {method: "PUT", body: JSON.stringify(p)});
+      if (!put.ok) throw 0;
+    } catch (e) { note += " (النتيجة متحفظتش)"; }
+    showBoard(note);
+  }, 1600);
+};
+</script>
+</body>
+</html>
