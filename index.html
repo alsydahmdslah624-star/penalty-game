@@ -1235,7 +1235,7 @@ finishShot = () => {
       else p.best = p.best || 0;
       const put = await fetch(url, {method: "PUT", body: JSON.stringify(p)});
       if (!put.ok) throw 0;
-    } catch (e) { note += " (النتيجة متحفظتش)"; }
+} catch (e) { note += " (النتيجة متحفظتش: " + (e && e.message ? e.message : e) + ")"; }
     showBoard(note);
   }, 1000);
 };
