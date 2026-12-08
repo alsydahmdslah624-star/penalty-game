@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:Tahoma,sans-serif;background:radial-gradient(circle at top,#1f8a55,#06251a) fixed;color:#fff;text-align:center;padding:8px;min-height:100vh}
-h1{font-size:2.05rem;color:#ffd84d;text-shadow:0 3px 0 #0008;margin:4px 0 10px;letter-spacing:.5px}
+h1{font-size:2.05rem;color:#ffd84d;text-shadow:0 3px 0 #0008;margin:4px 0 10px}
 body:has(#game:not([hidden])) h1{display:none}
 .panel{max-width:460px;margin:auto;padding:16px;background:linear-gradient(180deg,#0b251c99,#05130e99);border:2px solid #fff3;border-radius:22px;backdrop-filter:blur(8px);box-shadow:0 12px 32px #0008}
 .hero-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffffff10;border:1px solid #fff2;border-radius:16px;padding:10px 12px;margin-bottom:12px}
@@ -47,6 +47,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 .locked-btn{background:#465258;color:#dce5e8;padding:5px 11px;font-size:0.8rem}
 .dress-box{background:#ffffff0e;border:1px solid #fff2;border-radius:16px;padding:12px;margin-bottom:10px}
 .dress-card{display:flex;align-items:center;gap:12px;background:#0005;border:1px solid #fff2;border-radius:14px;padding:10px;margin-top:8px;text-align:right}
+.save-tools{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 </style>
 </head>
 <body>
@@ -96,7 +97,13 @@ button:active{transform:translateY(3px);box-shadow:none}
   <p style="margin-top:10px"><input id="name" maxlength="16" placeholder="اكتب اسمك على التيشيرت (اختياري)"></p>
   <p id="daily" style="margin-top:8px;font-size:.88rem;color:#ffd84d"></p>
   <div id="board"></div>
-  <div style="margin-top:8px"><button id="reset">🔄 عيد المستويات من الأول</button></div>
+
+  <div class="save-tools">
+    <button id="backupBtn" style="background:#546e7a;color:#fff;font-size:.8rem">💾 حفظ نسخة</button>
+    <button id="restoreBtn" style="background:#546e7a;color:#fff;font-size:.8rem">📥 استرجاع نسخة</button>
+    <button id="reset">🔄 عيد المستويات من الأول</button>
+  </div>
+  <p id="statusNote" style="font-size:.78rem;color:#9be7c4;margin-top:6px;min-height:1.1em"></p>
 </div>
 
 <div id="dressingModal" class="panel" hidden>
@@ -154,14 +161,36 @@ button:active{transform:translateY(3px);box-shadow:none}
 
 <script>
 const $ = id => document.getElementById(id);
-const g = $("c").getContext("2d");
-g.scale(3, 3);
+const canvas = $("c");
+const g = canvas.getContext("2d");
+g.setTransform(3, 0, 0, 3, 0, 0);
+
+const safeGet = (k, fallback = null) => {
+  try {
+    const raw = localStorage.getItem(k);
+    return raw !== null ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+};
+const safeSet = (k, val) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(val));
+  } catch (e) {}
+};
 
 let level = 1, total = 0, goals = 0, shots = 0, keeper = 200, dir = 1, ball = null, wait = false, last = 0, move = 0, blocked = false;
 let runup = null, dive = 0, skillReady = true, skillActive = false, sparks = [];
+let stars = safeGet("stars", {}) || {};
+const today = new Date().toDateString();
+let daily = safeGet("daily", {day: today, n: 0});
+if (!daily || daily.day !== today) daily = {day: today, n: 0};
 
-try { const s = JSON.parse(localStorage.getItem("penalty")); if (s) { level = Math.min(s.level, 50); total = s.total; } } catch (e) {}
-const save = () => { try { localStorage.setItem("penalty", JSON.stringify({level, total})); } catch (e) {} };
+const savedPen = safeGet("penalty", null);
+if (savedPen && typeof savedPen === "object") {
+  level = Math.max(1, Math.min(50, Number(savedPen.level) || 1));
+  total = Math.max(0, Number(savedPen.total) || 0);
+}
 
 const teams = [
   {name: "الأهلي", c1: "#d0101c", c2: "#ffffff", price: 0, kind: "club", flag: "ahly"},
@@ -179,7 +208,6 @@ const teams = [
   {name: "أتلتيكو مدريد", c1: "#cb3524", c2: "#272e61", price: 80, kind: "club", flag: "atletico"},
   {name: "الهلال", c1: "#1e56a0", c2: "#ffffff", price: 80, kind: "club", flag: "hilal"},
   {name: "النصر", c1: "#ffd700", c2: "#1b2a4a", price: 80, kind: "club", flag: "nassr"},
-
   {name: "مصر", c1: "#ce1126", c2: "#ffffff", c3: "#111111", price: 50, kind: "nt", flag: "egypt"},
   {name: "الأرجنتين", c1: "#75aadb", c2: "#ffffff", price: 100, kind: "nt", flag: "argentina"},
   {name: "البرازيل", c1: "#009c3b", c2: "#ffdf00", c3: "#002776", price: 120, kind: "nt", flag: "brazil"},
@@ -202,7 +230,6 @@ const teams = [
   {name: "كولومبيا", c1: "#fcd116", c2: "#003893", c3: "#ce1126", price: 90, kind: "nt", flag: "colombia"}
 ];
 
-// لاعيبة مشهورة بأسماء إنجليزية وبورتريهات وأسعار بالكوينز
 const players = [
   {name: "Liam Vance", num: 10, price: 0, time: 0.44, reach: 6, block: 20, mode: 1, skill: "Curve R2 (Tricks GK)", hair: "#2b1b12", skin: "#e0ac7e", beard: false, style: "short"},
   {name: "Noah Sterling", num: 7, price: 0, time: 0.42, reach: 7, block: 21, mode: 0, skill: "Fire Shot (Pierces Wall)", hair: "#5a3825", skin: "#d99b72", beard: false, style: "spiky"},
@@ -221,19 +248,17 @@ const players = [
 let coins = 0, owned = [0], skin = 0, ownedTeams = [0, 1], ownedPlayers = [0, 1], selectedPlayer = 0;
 let wind = 0, bestCpu = 0, shopTab = "players";
 
-try {
-  const w = JSON.parse(localStorage.getItem("shop"));
-  if (w) {
-    coins = w.coins ?? 0;
-    owned = w.owned ?? [0];
-    skin = w.skin ?? 0;
-    ownedTeams = w.ownedTeams ?? [0, 1];
-    ownedPlayers = w.ownedPlayers ?? [0, 1];
-    bestCpu = w.bestCpu ?? 0;
-  }
-  const savedPl = +(localStorage.getItem("pl") || 0);
-  if (ownedPlayers.includes(savedPl)) selectedPlayer = savedPl;
-} catch (e) {}
+const savedShop = safeGet("shop", null);
+if (savedShop && typeof savedShop === "object") {
+  coins = Math.max(0, Number(savedShop.coins) || 0);
+  owned = Array.isArray(savedShop.owned) && savedShop.owned.length ? savedShop.owned : [0];
+  skin = Number(savedShop.skin) || 0;
+  ownedTeams = Array.isArray(savedShop.ownedTeams) && savedShop.ownedTeams.length ? savedShop.ownedTeams : [0, 1];
+  ownedPlayers = Array.isArray(savedShop.ownedPlayers) && savedShop.ownedPlayers.length ? savedShop.ownedPlayers : [0, 1];
+  bestCpu = Math.max(0, Number(savedShop.bestCpu) || 0);
+}
+const savedPl = Number(safeGet("pl", 0) || 0);
+if (ownedPlayers.includes(savedPl)) selectedPlayer = savedPl;
 
 const balls = [
   {name: "بيضا كلاسيك", c: "#fff", price: 0, type: "classic"},
@@ -242,16 +267,19 @@ const balls = [
   {name: "كورة المجرّة", c: "#7c4dff", price: 300, type: "galaxy"}
 ];
 
+const save = () => {
+  safeSet("penalty", {level, total});
+  safeSet("stars", stars);
+  safeSet("daily", daily);
+};
+
 const keep = () => {
-  try {
-    localStorage.setItem("shop", JSON.stringify({coins, owned, skin, ownedTeams, ownedPlayers, bestCpu}));
-    localStorage.setItem("pl", String(selectedPlayer));
-  } catch (e) {}
+  safeSet("shop", {coins, owned, skin, ownedTeams, ownedPlayers, bestCpu});
+  safeSet("pl", selectedPlayer);
 };
 
 const me = () => players[selectedPlayer] || players[0];
 
-// رسم بورتريه/صورة اللاعب في المتجر وغرفة التبديل والملعب
 function drawPlayerPortrait(ctx, pIdx, size = 84) {
   const p = players[pIdx] || players[0];
   const tm = teams[+$("team").value] || teams[0];
@@ -264,19 +292,16 @@ function drawPlayerPortrait(ctx, pIdx, size = 84) {
   ctx.fillRect(0, 0, size, size);
 
   const cx = size / 2, cy = size * 0.54;
-  // التيشيرت أسفل الرقبة
   ctx.fillStyle = tm.c1;
   ctx.beginPath();
   ctx.ellipse(cx, size * 0.92, size * 0.34, size * 0.24, 0, Math.PI, 0);
   ctx.fill();
 
-  // الوجه
   ctx.fillStyle = p.skin;
   ctx.beginPath();
   ctx.ellipse(cx, cy, size * 0.22, size * 0.26, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // اللحية لو موجودة
   if (p.beard) {
     ctx.fillStyle = p.hair;
     ctx.beginPath();
@@ -284,14 +309,12 @@ function drawPlayerPortrait(ctx, pIdx, size = 84) {
     ctx.fill();
   }
 
-  // العيون والحواجب
   ctx.fillStyle = "#141414";
   ctx.beginPath();
   ctx.arc(cx - size * 0.08, cy - size * 0.02, size * 0.026, 0, Math.PI * 2);
   ctx.arc(cx + size * 0.08, cy - size * 0.02, size * 0.026, 0, Math.PI * 2);
   ctx.fill();
 
-  // الشعر حسب قصة اللاعب
   ctx.fillStyle = p.hair;
   if (p.style === "long") {
     ctx.beginPath();
@@ -321,16 +344,14 @@ function drawPlayerPortrait(ctx, pIdx, size = 84) {
     ctx.fill();
   }
 
-  // رقم اللاعب في زاوية الصورة
   ctx.fillStyle = "#ffd84d";
   ctx.font = `bold ${Math.round(size * 0.16)}px Tahoma`;
   ctx.textAlign = "left";
   ctx.fillText(`#${p.num}`, size * 0.08, size * 0.2);
 }
 
-// رسم علم واقعي أو شعار نادي
 function drawTeamCrest(ctx, idx, size = 84) {
-  const t = teams[idx];
+  const t = teams[idx] || teams[0];
   ctx.clearRect(0, 0, size, size);
   const pad = size * 0.08;
   const w = size - pad * 2;
@@ -511,14 +532,15 @@ function refreshDressing() {
   $("dressPlayerSkill").textContent = pObj.skill;
 }
 
-try {
-  const savedTeam = +(localStorage.getItem("team") || 0);
-  if (ownedTeams.includes(savedTeam)) $("team").value = savedTeam;
-} catch (e) {}
+const savedTeam = Number(safeGet("team", 0) || 0);
 refreshDressing();
+if (ownedTeams.includes(savedTeam)) {
+  $("team").value = savedTeam;
+  refreshDressing();
+}
 
 $("team").onchange = () => {
-  try { localStorage.setItem("team", $("team").value); } catch (e) {}
+  safeSet("team", +$("team").value);
   refreshDressing();
 };
 $("pl").onchange = () => {
@@ -533,7 +555,6 @@ document.querySelectorAll("#bg button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#bg button").forEach(o => o.classList.toggle("on", o === b));
 });
 
-// التنقل بين الرئيسية وغرفة التبديل والمتجر
 function hideAllPanels() {
   $("home").hidden = true;
   $("dressingModal").hidden = true;
@@ -633,7 +654,7 @@ function renderShop() {
         btn.textContent = "اختيار";
         btn.onclick = () => {
           $("team").value = i;
-          try { localStorage.setItem("team", i); } catch (e) {}
+          safeSet("team", i);
           refreshDressing(); renderShop(); info();
         };
       } else {
@@ -643,7 +664,7 @@ function renderShop() {
           if (coins >= t.price) {
             coins -= t.price; ownedTeams.push(i);
             $("team").value = i;
-            try { localStorage.setItem("team", i); } catch (e) {}
+            safeSet("team", i);
             keep(); tone(660, 0.2); refreshDressing(); renderShop(); info();
           } else {
             tone(180, 0.2, "sawtooth");
@@ -698,29 +719,32 @@ function renderShop() {
   }
 }
 
-let audio, stars = {};
-try { stars = JSON.parse(localStorage.getItem("stars")) || {}; } catch (e) {}
+let audio = null;
 function tone(freq, len, type = "sine", delay = 0, vol = 0.15) {
   if (!audio) return;
-  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + delay;
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (type === "whistle") {
-    o.type = "sine";
-    o.frequency.setValueAtTime(2800, t);
-    o.frequency.linearRampToValueAtTime(3100, t + 0.08);
-    o.frequency.linearRampToValueAtTime(2750, t + len);
-  }
-  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
-  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
+  try {
+    const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (type === "whistle") {
+      o.type = "sine";
+      o.frequency.setValueAtTime(2800, t);
+      o.frequency.linearRampToValueAtTime(3100, t + 0.08);
+      o.frequency.linearRampToValueAtTime(2750, t + len);
+    }
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
+  } catch (e) {}
 }
 function cheer() {
   if (!audio) return;
-  const buf = audio.createBuffer(1, audio.sampleRate * 0.9, audio.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
-  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
-  src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
-  src.connect(f).connect(v).connect(audio.destination); src.start();
+  try {
+    const buf = audio.createBuffer(1, audio.sampleRate * 0.9, audio.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+    src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; v.gain.value = 0.22;
+    src.connect(f).connect(v).connect(audio.destination); src.start();
+  } catch (e) {}
 }
 const whistle = () => tone(2800, 0.28, "whistle", 0, 0.12);
 
@@ -746,7 +770,7 @@ function player(x, y, shirt, arm, tilt = 0, kick = 0, accent = "#151515", jersey
     g.fillStyle = shirt.toLowerCase() === "#ffffff" || shirt.toLowerCase() === "#f8f9fa" || shirt.toLowerCase() === "#ffd700" ? "#111" : "#fff";
     g.font = "bold 9px Tahoma";
     g.textAlign = "center";
-    g.fillText(jerseyNum, 0, -42);
+    g.fillText(String(jerseyNum), 0, -42);
   }
   dot(0, -67, 9, skinColor); dot(0, -71, 7, hairColor);
   g.restore();
@@ -889,14 +913,12 @@ function diff() {
   };
 }
 
-const today = new Date().toDateString();
-let daily = {day: today, n: 0};
-try { const d = JSON.parse(localStorage.getItem("daily")); if (d && d.day === today) daily = d; $("name").value = localStorage.getItem("name") || ""; } catch (e) {}
-$("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch (e) {} };
+$("name").value = String(safeGet("name", "") || "");
+$("name").onchange = () => safeSet("name", $("name").value);
 
 function info() {
-  const st = Object.values(stars).reduce((a, b) => a + b, 0);
-  $("daily").textContent = `مهمة النهارده: ${Math.min(10, daily.n)} / 10 أجوان (الجايزة 50 🪙)`;
+  const st = Object.values(stars).reduce((a, b) => a + (Number(b) || 0), 0);
+  $("daily").textContent = `مهمة النهارده: ${Math.min(10, Number(daily.n) || 0)} / 10 أجوان (الجايزة 50 🪙)`;
   $("info").textContent = `ليڤل ${level} / 50  •  ${st} ⭐  •  ${coins} 🪙`;
   $("board").textContent = `🏅 سجل الأبطال: مجموع الأجوان ${total} | فوز ضد الكمبيوتر: ${bestCpu}`;
 }
@@ -918,9 +940,11 @@ $("skillBtn").onclick = () => {
 
 function startGame() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!audio && AC) audio = new AC();
+  if (!audio && AC) {
+    try { audio = new AC(); } catch (e) {}
+  }
   hideAllPanels(); $("game").hidden = false;
-  skillReady = true; skillActive = false; dive = 0; runup = null;
+  skillReady = true; skillActive = false; dive = 0; runup = null; ball = null; wait = false;
   wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
   updateSkillBtn(); whistle();
   const el = document.documentElement;
@@ -991,19 +1015,19 @@ function hud() {
 
 let path = [];
 const pos = e => {
-  const r = $("c").getBoundingClientRect();
+  const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 460 / r.height];
 };
 
-$("c").onpointerdown = e => {
+canvas.onpointerdown = e => {
   const [px] = pos(e);
   if (gk) { gk.x = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
   else if (cpu && cpu.turn === 1) { cpu.gkX = Math.max(35, Math.min(365, px)); dive = Math.sign(px - keeper) * 0.65; }
   else path = [pos(e)];
 };
-$("c").onpointermove = e => { if (path.length) path.push(pos(e)); };
-$("c").onpointercancel = () => path = [];
-$("c").onpointerup = e => {
+canvas.onpointermove = e => { if (path.length) path.push(pos(e)); };
+canvas.onpointercancel = () => path = [];
+canvas.onpointerup = e => {
   if (ball || runup || wait || !path.length) return;
   if (cpu && cpu.turn === 1) return;
   const [x, y] = pos(e), [sx, sy] = path[0];
@@ -1017,8 +1041,8 @@ $("c").onpointerup = e => {
   path = [];
   if (y > 250) return;
 
-  let useSkill = skillActive;
-  let activeMode = useSkill ? me().mode : -1;
+  const useSkill = skillActive;
+  const activeMode = useSkill ? me().mode : -1;
   if (useSkill) {
     skillReady = false; skillActive = false;
     if (activeMode === 1) curve = (x < 200 ? 1 : -1) * 85;
@@ -1061,7 +1085,6 @@ function finishShot() {
         coins += 30; $("msg").textContent = "في المقص! 🎯 +30 كوينز"; target = 60 + Math.random() * 280;
       }
       if (++daily.n === 10) { coins += 50; $("msg").textContent += " | خلصت مهمة اليوم +50"; }
-      try { localStorage.setItem("daily", JSON.stringify(daily)); } catch (e) {}
       keep();
     }
   }
@@ -1095,21 +1118,8 @@ function finishShot() {
     } else if (goals >= need) {
       const got = Math.max(1, 3 - (shots - goals));
       stars[level] = Math.max(stars[level] || 0, got);
-      try { localStorage.setItem("stars", JSON.stringify(stars)); } catch (e) {}
       if (level === 50) $("msg").textContent = "مبروك! خلصت الـ50 ليڤل 🏆" + "⭐".repeat(got);
       else { level++; $("msg").textContent = `كسبت ${"⭐".repeat(got)} ليڤل ${level}`; }
       goals = shots = 0; skillReady = true;
     } else if (5 - shots < need - goals) {
-      $("msg").textContent = "خسرت، حاول في نفس الليڤل تاني";
-      goals = shots = 0; skillReady = true;
-    }
-    wind = (!cpu && !duel && !cup && !gk && level >= 20) ? (Math.random() < 0.5 ? -1 : 1) * Math.round(8 + Math.random() * 14) : 0;
-    ball = null; wait = false; hud(); save(); updateSkillBtn();
-    if (!cpu) whistle();
-  }, 950);
-}
-
-function goalie(dt, now, obj, targetX, isCpuTurn) {
-  const sh = obj.shot;
-  keeper += Math.sign(targetX - keeper) * Math.min(Math.abs(targetX - keeper), 275 * dt);
-  
+      $("msg").textContent = "خسرت
